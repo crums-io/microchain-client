@@ -34,17 +34,30 @@ import io.crums.util.json.simple.JSONObject;
  *   }
  * }
  * }</pre>
- *
- * @param chains the template's row selectors, in resolution order
  */
-public record ReceiptGeneratorTemplate(List<RowSelector> chains) {
+public final class ReceiptGeneratorTemplate {
 
   public static final Parser PARSER = new Parser();
 
-  public ReceiptGeneratorTemplate {
-    chains = List.copyOf(chains);
-    if (chains.isEmpty())
+  private final List<RowSelector> chains;
+
+  /** @param chains the template's row selectors, in resolution order */
+  public ReceiptGeneratorTemplate(List<RowSelector> chains) {
+    this.chains = List.copyOf(chains);
+    if (this.chains.isEmpty())
       throw new IllegalArgumentException("a receipt template must declare at least one chain");
+  }
+
+  public List<RowSelector> chains() { return chains; }
+
+  @Override
+  public boolean equals(Object o) {
+    return o == this || o instanceof ReceiptGeneratorTemplate other && chains.equals(other.chains);
+  }
+
+  @Override
+  public int hashCode() {
+    return chains.hashCode();
   }
 
 

@@ -48,26 +48,49 @@ import io.crums.util.json.simple.JSONObject;
  * present under the same local config file's {@code chains} object, from
  * which the JDBC connection, queries, and {@code chain_url} for this entry
  * are all drawn; there is no separate override here.</p>
- *
- * @param chain local alias, matching a key under the local config file's
- *              {@code chains} object
- * @param where SQL WHERE predicate (no leading {@code WHERE} keyword
- *              required); absent only for the first entry, meaning "look
- *              up by row number directly"
- * @param args  one derivation expression per {@code ?} in {@code where};
- *              empty when {@code where} is absent, or (first entry only)
- *              when every {@code ?} binds to a caller-supplied input
  */
-public record RowSelector(
-    String chain,
-    Optional<String> where,
-    List<String> args) {
+public final class RowSelector {
 
   public static final Parser PARSER = new Parser();
 
-  public RowSelector {
-    Objects.requireNonNull(chain, "chain");
-    args = List.copyOf(args);
+  private final String chain;
+  private final Optional<String> where;
+  private final List<String> args;
+
+  /**
+   * @param chain local alias, matching a key under the local config file's
+   *              {@code chains} object
+   * @param where SQL WHERE predicate (no leading {@code WHERE} keyword
+   *              required); absent only for the first entry, meaning "look
+   *              up by row number directly"
+   * @param args  one derivation expression per {@code ?} in {@code where};
+   *              empty when {@code where} is absent, or (first entry only)
+   *              when every {@code ?} binds to a caller-supplied input
+   */
+  public RowSelector(String chain, Optional<String> where, List<String> args) {
+    this.chain = Objects.requireNonNull(chain, "chain");
+    this.where = Objects.requireNonNull(where, "where");
+    this.args = List.copyOf(args);
+  }
+
+  public String chain()         { return chain; }
+  public Optional<String> where() { return where; }
+  public List<String> args()    { return args; }
+
+  @Override
+  public boolean equals(Object o) {
+    if (o == this)
+      return true;
+    return o instanceof RowSelector other &&
+        chain.equals(other.chain) && where.equals(other.where) && args.equals(other.args);
+  }
+
+  @Override
+  public int hashCode() {
+    int h = chain.hashCode();
+    h = 31 * h + where.hashCode();
+    h = 31 * h + args.hashCode();
+    return h;
   }
 
 
