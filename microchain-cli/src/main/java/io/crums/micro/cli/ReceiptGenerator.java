@@ -29,7 +29,7 @@ import io.crums.micro.http.ChainClient;
 import io.crums.sldg.src.SourceRow;
 
 /**
- * Resolves a {@link ReceiptGeneratorTemplate} into a draft {@link Receipt} by walking
+ * Resolves a {@link ReceiptGeneratorTemplate} into an unanchored {@link Receipt} by walking
  * its {@link RowSelector}s, in order, against the local SQL database(s)
  * named in a {@link LocalConfig}. See {@link RowSelector}'s javadoc for the
  * full binding rules this implements (the first chain is the "driver",
@@ -72,7 +72,7 @@ public class ReceiptGenerator {
   }
 
   /**
-   * Generates a draft receipt (no {@code state} attached yet -- see {@code
+   * Generates an unanchored receipt (no {@code state} attached yet -- see {@code
    * mchain receipt anchor}) for {@code template}, binding its first
    * selector's {@code ?} placeholders -- or, if it has no {@code where},
    * the single row-number lookup -- to {@code inputs}, in order.

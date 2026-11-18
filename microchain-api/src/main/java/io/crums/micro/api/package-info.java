@@ -30,7 +30,7 @@
  * to a {@link io.crums.sldg.salt.TableSalt} in one step.</p>
  *
  * <p>The {@code /verify} and {@code /_verify} endpoints take the caller's
- * already-held source rows (as a draft {@link io.crums.micro.api.receipt.Receipt}
+ * already-held source rows (as an unanchored {@link io.crums.micro.api.receipt.Receipt}
  * / {@link io.crums.micro.api.receipt.ChainReceipt}) and return the same
  * shape with a freshly-computed commitment path attached per chain entry --
  * see the {@code io.crums.micro.api.receipt} subpackage.</p>

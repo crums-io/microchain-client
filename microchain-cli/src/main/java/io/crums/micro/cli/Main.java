@@ -1356,7 +1356,7 @@ public class Main implements Runnable {
     @Command(
         name = "generate",
         description = {
-            "Generate a draft receipt from a 'receipt_templates' entry in --local-config.",
+            "Generate an unanchored receipt from a 'receipt_templates' entry in --local-config.",
             "",
             """
             Walks the named template's chain selectors in order: the first binds \
@@ -1371,7 +1371,7 @@ public class Main implements Runnable {
             "Every chain touched needs a complete local sql-config and salt story " +
             "(server-fetched sql-config/salts also work, same as 'mchain rows').",
             "",
-            "Output is a draft receipt (no commitment proof yet) -- see 'mchain receipt anchor'."
+            "Output is an unanchored receipt (no commitment proof yet) -- see 'mchain receipt anchor'."
         })
     static class GenerateCommand implements Callable<Integer> {
 
@@ -1467,7 +1467,7 @@ public class Main implements Runnable {
             For every entry not already anchored, fetches GET /state for exactly \
             its row numbers plus the chain's latest row, and attaches the result as \
             that entry's 'state'. An entry whose chain has no committed rows yet (or \
-            can't be reached) is left as a draft, with a warning -- anchoring is \
+            can't be reached) is left unanchored, with a warning -- anchoring is \
             best-effort per chain, not all-or-nothing."""
         })
     static class AnchorCommand implements Callable<Integer> {
@@ -1476,7 +1476,7 @@ public class Main implements Runnable {
       boolean helpRequested;
 
       @Parameters(index = "0", paramLabel = "<receipt-file>",
-          description = "Draft (or partially anchored) receipt JSON file.")
+          description = "Unanchored (or partially anchored) receipt JSON file.")
       File receiptFile;
 
       @Option(names = {"-o", "--output"}, paramLabel = "<file>",
@@ -1507,7 +1507,7 @@ public class Main implements Runnable {
           }
           if (cr.chainUrl().isEmpty()) {
             System.err.println("WARN: " + cr.chainUri() +
-                " is not an http(s) URL; leaving as draft");
+                " is not an http(s) URL; leaving unanchored");
             result.add(cr);
             continue;
           }
@@ -1516,7 +1516,7 @@ public class Main implements Runnable {
             Optional<io.crums.sldg.Path> path = client.getState(cr.rowNumbers(), true, true);
             if (path.isEmpty()) {
               System.err.println("WARN: " + cr.chainUri() +
-                  " has no committed rows yet; leaving as draft");
+                  " has no committed rows yet; leaving unanchored");
               result.add(cr);
               continue;
             }
@@ -1524,7 +1524,7 @@ public class Main implements Runnable {
             anchoredCount++;
           } catch (Exception e) {
             System.err.println("WARN: could not anchor " + cr.chainUri() +
-                "; leaving as draft: " + e.getMessage());
+                "; leaving unanchored: " + e.getMessage());
             result.add(cr);
           }
         }
@@ -1567,7 +1567,7 @@ public class Main implements Runnable {
     boolean helpRequested;
 
     @Parameters(index = "0", paramLabel = "<receipt-file>",
-        description = "Receipt JSON file (draft or anchored) to redact.")
+        description = "Receipt JSON file (unanchored or anchored) to redact.")
     File receiptFile;
 
     @Parameters(index = "1..*", paramLabel = "<chain>:<cols>[:<row>]",

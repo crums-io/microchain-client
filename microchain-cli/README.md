@@ -28,8 +28,8 @@ Version omitted for now — not yet published anywhere resolvable outside this r
 | `mchain info <chain-url>` | Print chain metadata (salted, title, description) |
 | `mchain rows` | Query source rows from the local SQL ledger |
 | `mchain config <file> set` | Create or update a local config JSON file |
-| `mchain receipt generate` | Generate a draft receipt from a `receipt_templates` entry |
-| `mchain receipt anchor` | Attach a skipledger commitment path to a draft receipt |
+| `mchain receipt generate` | Generate an unanchored receipt from a `receipt_templates` entry |
+| `mchain receipt anchor` | Attach a skipledger commitment path to an unanchored receipt |
 | `mchain redact <receipt-file>` | Redact individual cells from a receipt |
 
 Run any command with `--help` for the full option list.

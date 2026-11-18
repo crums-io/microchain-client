@@ -35,7 +35,7 @@ import io.crums.util.json.simple.JSONObject;
  *
  * <p>{@link #rows()} is always non-empty.</p>
  *
- * @see SourceReceipt for the draft/anchored distinction and the
+ * @see SourceReceipt for the unanchored/anchored distinction and the
  *      hash-verification rules enforced at construction
  */
 public final class ChainReceipt extends SourceReceipt {

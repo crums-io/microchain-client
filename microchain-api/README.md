@@ -95,7 +95,7 @@ A `Receipt` groups one or more chains' revealed rows (each a
 `ChainReceipt`, wrapping a `SourceReceipt`) — the shared shape produced by
 `mchain receipt generate`/`anchor`/`redact`, and consumed by `/verify`,
 `/_verify`, and the server's named-template `/render` endpoints. A fresh
-`Receipt` is a *draft* (every entry's commitment path is empty); attaching
+`Receipt` is *unanchored* (every entry's commitment path is empty); attaching
 a path per entry (from each chain's `GET /state`, or in one round trip via
 `/_verify`) upgrades it to *anchored*. `ChainReceipt#chainUri()` is any
 URI, not necessarily dereferenceable — a chain hosted at a microchain web

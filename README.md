@@ -722,28 +722,28 @@ the earlier chain resolved to *exactly one* row. `where` accepts any valid
 SQL predicate — the same shape `mchain rows --where` takes — not just
 equality.
 
-Generate a draft receipt by running the template against a specific order:
+Generate an unanchored receipt by running the template against a specific order:
 
 ```sh
 mchain receipt generate -c bikechains.json --template order-receipt 1037
 ```
 
-This prints a draft receipt (JSON): the matching rows from `orders`,
+This prints an unanchored receipt (JSON): the matching rows from `orders`,
 `order_items`, and `customers`, each already hashed, but with no
 commitment proof yet. Anchor it to each chain's current committed state:
 
 ```sh
 mchain receipt generate -c bikechains.json --template order-receipt 1037 \
-    > order-1037-draft.json
-mchain receipt anchor order-1037-draft.json -o order-1037.json
+    > order-1037-unanchored.json
+mchain receipt anchor order-1037-unanchored.json -o order-1037.json
 ```
 
 `anchor` fetches `GET /state` for exactly each chain entry's row numbers
 (plus that chain's latest committed row) and attaches the result — turning
-a draft entry into one any recipient can verify independently against the
-chain's public commitment hash, without re-querying the source database.
+an unanchored entry into one any recipient can verify independently against
+the chain's public commitment hash, without re-querying the source database.
 An entry whose chain isn't reachable, or has no committed rows yet, is left
-as a draft with a warning rather than failing the whole command.
+unanchored with a warning rather than failing the whole command.
 
 `generate`, `anchor`, and `redact` (below) all accept `-o/--output <file>`
 to write the result to a file instead of stdout, and `-k/--compact` to write
@@ -761,8 +761,8 @@ A receipt holder can redact individual cells before forwarding it to someone
 else — see [Downstream redactable](#downstream-redactable) above. Redacting
 a cell discards its revealed value but leaves the row's overall hash
 unchanged, so a redacted receipt stays fully verifiable against its
-(unaltered) commitment path; this works whether the receipt is still a
-draft or already anchored.
+(unaltered) commitment path; this works whether the receipt is still
+unanchored or already anchored.
 
 Say `bikeshop` doesn't want to reveal which staff member (`staff_id`, column
 3) handled an order:

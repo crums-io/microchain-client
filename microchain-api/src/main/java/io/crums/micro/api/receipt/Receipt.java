@@ -19,7 +19,7 @@ import io.crums.util.json.simple.JSONObject;
  * backing a tamper-evident "receipt" (see the project README's "Tamper-
  * evident receipts" section).
  *
- * <p>A fresh receipt is a <em>draft</em>: every {@link ChainReceipt} entry's
+ * <p>A fresh receipt is <em>unanchored</em>: every {@link ChainReceipt} entry's
  * {@link ChainReceipt#state()} is empty. Attaching a commitment path per
  * entry (fetched from each chain's {@code GET /state}, or in one round
  * trip (via the {@code /_verify} endpoint) upgrades it to

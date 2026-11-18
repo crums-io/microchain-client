@@ -32,8 +32,8 @@ import io.crums.util.json.simple.JSONObject;
  * a chain's URL or identity, only about rows and (optionally) a commitment
  * path over them. {@link ChainReceipt} adds the chain identity on top.
  *
- * <h2>Draft vs. anchored</h2>
- * <p>An instance with an empty {@link #state()} is a <em>draft</em>: the row
+ * <h2>Unanchored vs. anchored</h2>
+ * <p>An instance with an empty {@link #state()} is <em>unanchored</em>: the row
  * content is asserted but not yet tied to any commitment chain. Attaching a
  * {@link PathPack} upgrades it to <em>anchored</em>. There is no separate
  * type for each state: the same instance just carries more.</p>
@@ -109,7 +109,7 @@ public class SourceReceipt {
     return rows;
   }
 
-  /** Commitment path covering every row number in {@link #rows()}; empty for a draft. */
+  /** Commitment path covering every row number in {@link #rows()}; empty when unanchored. */
   public Optional<PathPack> state() {
     return state;
   }

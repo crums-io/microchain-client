@@ -48,7 +48,7 @@ public class ApiConstants {
   public static final String WHERE_KEY             = "where";
   public static final String ARGS_KEY              = "args";
 
-  // receipt JSON (draft and anchored)
+  // receipt JSON (unanchored and anchored)
   public static final String ROWS_KEY  = "rows";
   public static final String STATE_KEY = "state";
 
