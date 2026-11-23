@@ -55,10 +55,11 @@ public class ApiConstants {
   // ReceiptShape / RowRelation JSON -- the public counterpart to the
   // local-config-only 'chain'/'where'/'args' above. Reuses CHAIN_URI_KEY
   // (below) rather than a second chain-identifying key.
-  public static final String RELATIONS_KEY  = "relations";
-  public static final String CELL_INDEX_KEY = "cell_index";
-  public static final String OP_KEY         = "op";
-  public static final String ARG_KEY        = "arg";
+  public static final String RELATIONS_KEY   = "relations";
+  public static final String CELL_INDEX_KEY  = "cell_index";
+  public static final String OP_KEY          = "op";
+  public static final String ARG_KEY         = "arg";
+  public static final String PRIMARY_ROWS_KEY = "primary_rows";
 
   // Receipt JSON -- optional cross-chain relationship claim over 'chains'
   public static final String SHAPE_KEY = "shape";

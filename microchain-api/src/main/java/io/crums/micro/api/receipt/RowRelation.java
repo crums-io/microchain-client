@@ -6,8 +6,13 @@ package io.crums.micro.api.receipt;
 import static io.crums.micro.api.ApiConstants.*;
 
 import java.net.URI;
+import java.nio.ByteBuffer;
+import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 
+import io.crums.sldg.src.Cell;
+import io.crums.sldg.src.DataType;
 import io.crums.util.json.JsonEntityParser;
 import io.crums.util.json.JsonParsingException;
 import io.crums.util.json.JsonUtils;
@@ -41,7 +46,7 @@ public final class RowRelation {
 
   private final URI chainUri;
   private final int cellIndex;
-  private final Op op;
+  private final BindOp op;
   private final ArgRef arg;
 
   /**
@@ -51,7 +56,7 @@ public final class RowRelation {
    * @param cellIndex index into that entry's single resolved row's
    *                  {@code cells()}
    */
-  public RowRelation(URI chainUri, int cellIndex, Op op, ArgRef arg) {
+  public RowRelation(URI chainUri, int cellIndex, BindOp op, ArgRef arg) {
     Objects.requireNonNull(chainUri, "chainUri");
     if (cellIndex < 0)
       throw new IllegalArgumentException("negative cellIndex: " + cellIndex);
@@ -63,10 +68,30 @@ public final class RowRelation {
     this.arg = arg;
   }
 
+  /**
+   * Returns URI of the chain whose [source] rows this relation constrains.
+   *
+   * @see #refChainUris()
+   */
   public URI chainUri()  { return chainUri; }
   public int cellIndex() { return cellIndex; }
-  public Op op()         { return op; }
+  public BindOp op()     { return op; }
   public ArgRef arg()    { return arg; }
+
+
+  /**
+   * Returns the URIs of the chain(s) this relation references. Presently
+   * always a singleton ({@link #arg()} is single-chain), but the plural
+   * form is the stable surface {@link ReceiptShape} builds on, so it need
+   * not change if {@link ArgRef} ever grows a compound form spanning more
+   * than one chain.
+   *
+   * @return {@code List.of(arg().chainUri())}
+   * @see ArgRef#chainUri()
+   */
+  public List<URI> refChainUris() {
+    return List.of(arg.chainUri());
+  }
 
   @Override
   public boolean equals(Object o) {
@@ -86,21 +111,108 @@ public final class RowRelation {
     return h;
   }
 
-  /** Comparison operator -- the same set {@link RowSelector}'s opaque SQL {@code where} already allows. */
-  public enum Op {
-    EQ("="), NE("!="), LT("<"), LE("<="), GT(">"), GE(">=");
+
+  public final static class CellOrRowNo {
+    private final Cell cell;
+    private final long rowNo;
+
+    public CellOrRowNo(Cell cell) {
+      this.cell = Objects.requireNonNull(cell);
+      this.rowNo = 0L;
+    }
+
+    public CellOrRowNo(long rowNo) {
+      if (rowNo <= 0L)
+        throw new IllegalArgumentException("rowNo: " + rowNo);
+      var buffer = ByteBuffer.allocate(8).putLong(rowNo).flip();
+      this.cell = new Cell.UnsaltedReveal(DataType.LONG, buffer);
+      this.rowNo = rowNo;
+    }
+
+    public boolean hasRowNo() {
+      return rowNo != 0;
+    }
+
+    public long rowNo() throws NoSuchElementException {
+      if (rowNo == 0L)
+        throw new NoSuchElementException();
+      return rowNo;
+    }
+
+    public Cell cell() {
+      return cell;
+    }
+
+    @Override 
+    public boolean equals(Object o) {
+      if (o == this)
+        return true;
+      if (o instanceof CellOrRowNo other) {
+        if (rowNo != other.rowNo)
+          return false;
+        if (rowNo != 0)
+          return true;
+        return other.cell.hash().equals(cell.hash());
+      }
+      return false;
+    }
+
+    @Override
+    public int hashCode() {
+      return rowNo == 0 ? cell.hash().limit(8).hashCode() : Long.hashCode(rowNo);
+    }
+  }
+
+  public enum BindOp {
+    /**
+     * Cell <em>values</em> are equal.
+     */
+    EQ("="),
+    /**
+     * Value in <em>left</em> cell equals <em>right</em> {@linkplain Cell#hash() cell hash}.
+     */
+    H_EQ("=H");
 
     private final String symbol;
 
-    Op(String symbol) { this.symbol = symbol; }
+    private BindOp(String symbol) {
+      this.symbol = symbol;
+    }
 
-    public String symbol() { return symbol; }
+    public String symbol() {
+      return symbol;
+    }
 
-    public static Op fromSymbol(String symbol) {
-      for (Op op : values())
+    public boolean eval(Cell left, CellOrRowNo cellOrRow) {
+      Cell right = cellOrRow.cell();
+      if (left.isRedacted() && right.isRedacted())
+          return false;
+      if (left.dataType().isNull() || right.dataType().isNull())
+        return false;
+      return switch (this) {
+      case EQ -> left.equalValue(right);
+      case H_EQ -> hashOfCell(left, right);
+      default -> false;
+      };
+    }
+
+    
+    private boolean hashOfCell(Cell left, Cell right) {
+      return
+          left.hasData() &&
+          left.dataType().isHash() &&
+          left.data().equals(right.hash());
+    }
+
+
+    public static BindOp forSymbol(String symbol)
+        throws IllegalArgumentException {
+      for (var op : values()) {
         if (op.symbol.equals(symbol))
           return op;
-      throw new IllegalArgumentException("unrecognized operator: '" + symbol + "'");
+      }
+      throw new IllegalArgumentException(
+          "unknown symbol (in quotes): '%s'".formatted(symbol));
     }
   }
 
@@ -191,7 +303,7 @@ public final class RowRelation {
     public RowRelation toEntity(JSONObject jObj) throws JsonParsingException {
       URI chainUri = parseUri(JsonUtils.getString(jObj, CHAIN_URI_KEY, true));
       int cellIndex = JsonUtils.getInt(jObj, CELL_INDEX_KEY);
-      Op op = Op.fromSymbol(JsonUtils.getString(jObj, OP_KEY, true));
+      BindOp op = BindOp.forSymbol(JsonUtils.getString(jObj, OP_KEY, true));
       ArgRef arg = toArg(JsonUtils.getJsonObject(jObj, ARG_KEY, true));
       return new RowRelation(chainUri, cellIndex, op, arg);
     }
