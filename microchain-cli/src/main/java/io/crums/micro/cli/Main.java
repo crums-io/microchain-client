@@ -35,6 +35,7 @@ import io.crums.micro.api.SqlConfig;
 import io.crums.micro.api.receipt.ChainReceipt;
 import io.crums.micro.api.receipt.Receipt;
 import io.crums.micro.api.receipt.ReceiptGeneratorTemplate;
+import io.crums.micro.api.receipt.ReceiptShape;
 import io.crums.micro.http.ChainClient;
 import io.crums.sldg.HashConflictException;
 import io.crums.sldg.json.HashEncoding;
@@ -1366,12 +1367,17 @@ public class Main implements Runnable {
             chain, via ROW_NO(:alias) or :alias.column in its 'args'. The first chain \
             must resolve to exactly one row; every other chain may resolve to any \
             number (including zero) without that being an error -- see 'chain' field \
-            in a RowSelector's javadoc for the full binding rules.""",
+            in a LedgerRowSelector's javadoc for the full binding rules.""",
             "",
             "Every chain touched needs a complete local sql-config and salt story " +
             "(server-fetched sql-config/salts also work, same as 'mchain rows').",
             "",
-            "Output is an unanchored receipt (no commitment proof yet) -- see 'mchain receipt anchor'."
+            "Output is an unanchored receipt (no commitment proof yet) -- see 'mchain receipt anchor'.",
+            "",
+            "With --shape, also generates the template's ReceiptShape (the same chain " +
+            "relationships, expressed without any schema-specific SQL) and writes it to a " +
+            "separate file -- see ReceiptShapeGenerator. Never opens a database connection, " +
+            "even though --shape still resolves each chain's sql-config the normal way."
         })
     static class GenerateCommand implements Callable<Integer> {
 
@@ -1418,6 +1424,13 @@ public class Main implements Runnable {
           description = "Write the generated receipt here instead of stdout.")
       File outputFile;
 
+      @Option(names = {"--shape"}, paramLabel = "<file>",
+          description = {
+              "Also generate this template's ReceiptShape and write it here.",
+              "Never opens a database connection -- see ReceiptShapeGenerator."
+          })
+      File shapeFile;
+
       @Option(names = {"-k", "--compact"},
           description = "Write compact JSON (no whitespace) instead of indented.")
       boolean compact;
@@ -1453,6 +1466,18 @@ public class Main implements Runnable {
         }
 
         writeJson(Receipt.PARSER.toJsonObject(receipt), compact, outputFile);
+
+        if (shapeFile != null) {
+          ReceiptShape shape;
+          try {
+            shape = generator.generateShape(template);
+          } catch (IllegalStateException | IllegalArgumentException e) {
+            System.err.println("ERROR: --shape: " + e.getMessage());
+            return 1;
+          }
+          writeJson(ReceiptShape.PARSER.toJsonObject(shape), compact, shapeFile);
+        }
+
         return 0;
       }
     }

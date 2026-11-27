@@ -159,6 +159,7 @@ public class SourceReceipt {
 
   // -- JSON parser -----------------------------------------------------------
 
+  /** JSON {@link SourceReceipt} parser. */
   public static class Parser implements JsonEntityParser<SourceReceipt> {
 
     /**

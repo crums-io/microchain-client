@@ -127,7 +127,7 @@ public class DisplaySqlLedger extends LabeledSqlLedger {
    * {@code args} to the clause's {@code ?} placeholders via a real
    * {@link PreparedStatement} instead of requiring literal values in
    * {@code sqlConstraint} itself. Used by the receipt-template DSL, where
-   * bound values are resolved at generation time (see {@code RowSelector}).
+   * bound values are resolved at generation time (see {@code LedgerRowSelector}).
    *
    * @param sqlConstraint the WHERE predicate, with one {@code ?} per element
    *                      of {@code args}; the {@code WHERE} keyword is

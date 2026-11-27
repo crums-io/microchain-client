@@ -198,9 +198,9 @@ public class RowRelationTest extends SelfAwareTestCase {
 
   @Test
   public void testCellOrRowNo_hasRowNo() {
-    assertTrue(new CellOrRowNo(5L).hasRowNo());
+    assertTrue(new CellOrRowNo(5L).isRowNo());
     SourceRow a = builder.buildRow(1L, 5L);
-    assertFalse(new CellOrRowNo(cellAt(a, 0)).hasRowNo());
+    assertFalse(new CellOrRowNo(cellAt(a, 0)).isRowNo());
   }
 
   @Test

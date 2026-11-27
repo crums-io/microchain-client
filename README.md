@@ -691,9 +691,9 @@ items, and the customer who placed it:
   "receipt_templates": {
     "order-receipt": {
       "chains": [
-        { "chain": "orders" },
-        { "chain": "order_items", "where": "order_id = ?",    "args": ["ROW_NO(:orders)"] },
-        { "chain": "customers",   "where": "customer_id = ?", "args": [":orders.customer_id"] }
+        { "alias": "orders" },
+        { "alias": "order_items", "where": "order_id = ?",    "args": ["ROW_NO(:orders)"] },
+        { "alias": "customers",   "where": "customer_id = ?", "args": [":orders.customer_id"] }
       ]
     }
   }

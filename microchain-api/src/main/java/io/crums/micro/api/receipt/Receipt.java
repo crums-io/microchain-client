@@ -100,6 +100,7 @@ public class Receipt {
 
   // -- JSON parser -----------------------------------------------------------
 
+  /** JSON {@link Receipt} parser. */
   public static class Parser implements JsonEntityParser<Receipt> {
 
     @Override

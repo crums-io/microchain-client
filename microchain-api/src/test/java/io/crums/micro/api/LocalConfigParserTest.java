@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 
 import io.crums.micro.api.LocalConfig.ChainConfig;
 import io.crums.micro.api.receipt.ReceiptGeneratorTemplate;
-import io.crums.micro.api.receipt.RowSelector;
+import io.crums.micro.api.receipt.LedgerRowSelector;
 import io.crums.testing.IoTestCase;
 import io.crums.util.json.JsonParsingException;
 import io.crums.util.json.JsonPrinter;
@@ -127,10 +127,10 @@ public class LocalConfigParserTest extends IoTestCase {
   @Test
   public void testRoundtrip_withReceiptGeneratorTemplate() {
     ReceiptGeneratorTemplate template = new ReceiptGeneratorTemplate(List.of(
-        new RowSelector("orders", Optional.empty(), List.of()),
-        new RowSelector("order_items",
+        new LedgerRowSelector("orders", Optional.empty(), List.of()),
+        new LedgerRowSelector("order_items",
             Optional.of("order_id = ?"), List.of("ROW_NO(:orders)")),
-        new RowSelector("customers",
+        new LedgerRowSelector("customers",
             Optional.of("customer_id = ?"), List.of(":orders.customer_id"))));
 
     LocalConfig cfg = new LocalConfig(
@@ -155,9 +155,9 @@ public class LocalConfigParserTest extends IoTestCase {
   @Test
   public void testRoundtrip_multipleReceiptGeneratorTemplates_preservesOrder() {
     ReceiptGeneratorTemplate t1 = new ReceiptGeneratorTemplate(List.of(
-        new RowSelector("orders", Optional.empty(), List.of())));
+        new LedgerRowSelector("orders", Optional.empty(), List.of())));
     ReceiptGeneratorTemplate t2 = new ReceiptGeneratorTemplate(List.of(
-        new RowSelector("customers", Optional.empty(), List.of())));
+        new LedgerRowSelector("customers", Optional.empty(), List.of())));
 
     Map<String, ReceiptGeneratorTemplate> templates = new LinkedHashMap<>();
     templates.put("zebra-receipt", t1);
@@ -188,7 +188,7 @@ public class LocalConfigParserTest extends IoTestCase {
             "orders", ChainConfig.EMPTY.withAccessToken("mcw_orders"),
             "customers", ChainConfig.EMPTY),
         Map.of("order-receipt", new ReceiptGeneratorTemplate(List.of(
-            new RowSelector("orders", Optional.empty(), List.of())))));
+            new LedgerRowSelector("orders", Optional.empty(), List.of())))));
     assertRoundtrip(cfg);
     JsonPrinter.println(PARSER.toJsonObject(cfg));
   }
@@ -309,7 +309,7 @@ public class LocalConfigParserTest extends IoTestCase {
   @Test
   public void testResolveTemplate_found() {
     ReceiptGeneratorTemplate template = new ReceiptGeneratorTemplate(List.of(
-        new RowSelector("orders", Optional.empty(), List.of())));
+        new LedgerRowSelector("orders", Optional.empty(), List.of())));
     LocalConfig cfg = new LocalConfig(
         Optional.empty(), Optional.empty(), DbConfig.EMPTY, Optional.empty(), Optional.empty(),
         Map.of("orders", ChainConfig.EMPTY),
@@ -357,7 +357,7 @@ public class LocalConfigParserTest extends IoTestCase {
   @Test
   public void testResolvePath_preservesReceiptGeneratorTemplates() {
     ReceiptGeneratorTemplate template = new ReceiptGeneratorTemplate(List.of(
-        new RowSelector("orders", Optional.empty(), List.of())));
+        new LedgerRowSelector("orders", Optional.empty(), List.of())));
     LocalConfig cfg = new LocalConfig(
         Optional.empty(), Optional.empty(), DbConfig.EMPTY, Optional.empty(), Optional.empty(),
         Map.of("orders", ChainConfig.EMPTY),
@@ -383,7 +383,7 @@ public class LocalConfigParserTest extends IoTestCase {
     JSONObject templatesObj = new JSONObject();
     JSONObject templateObj = new JSONObject();
     JSONObject selectorObj = new JSONObject();
-    selectorObj.put(CHAIN_KEY, "orders");
+    selectorObj.put(ALIAS_KEY, "orders");
     var selectorsArr = new JSONArray();
     selectorsArr.add(selectorObj);
     templateObj.put(CHAINS_KEY, selectorsArr);
@@ -400,8 +400,8 @@ public class LocalConfigParserTest extends IoTestCase {
     assertEquals(dir.toPath().resolve("drivers/sqlite.jar").toAbsolutePath(), jar);
 
     ReceiptGeneratorTemplate template = cfg.resolveTemplate("order-receipt");
-    assertEquals(1, template.chains().size());
-    assertEquals("orders", template.chains().get(0).chain());
+    assertEquals(1, template.selectors().size());
+    assertEquals("orders", template.selectors().get(0).alias());
   }
 
 
@@ -413,7 +413,7 @@ public class LocalConfigParserTest extends IoTestCase {
         Optional.empty(), Optional.empty(), DbConfig.EMPTY, Optional.empty(), Optional.empty(),
         orderedChains("orders", ChainConfig.EMPTY, "customers", ChainConfig.EMPTY),
         Map.of("order-receipt", new ReceiptGeneratorTemplate(List.of(
-            new RowSelector("orders", Optional.empty(), List.of())))));
+            new LedgerRowSelector("orders", Optional.empty(), List.of())))));
 
     assertEquals(Set.of("orders", "customers"), cfg.chainAliases());
     assertEquals(Set.of("order-receipt"), cfg.receiptTemplateNames());

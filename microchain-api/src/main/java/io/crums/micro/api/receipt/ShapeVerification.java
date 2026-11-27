@@ -21,7 +21,7 @@ import io.crums.util.collections.Maps;
 
 /**
  * The result of checking a {@link ReceiptShape}'s relations against a
- * concrete {@link Receipt} -- see {@link #verify2(Receipt, ReceiptShape)}.
+ * concrete {@link Receipt} -- see {@link #verify(Receipt, ReceiptShape)}.
  *
  * <p>Deliberately minimal on the happy path: {@link #uncoveredChains()} and
  * {@link #unmatchedRowNos()} are both empty when nothing is wrong, and
@@ -30,11 +30,12 @@ import io.crums.util.collections.Maps;
  * redacted relationship cell, a {@code NULL} value, an {@code arg}
  * referencing a chain absent from this receipt or whose row isn't
  * singular -- counts the same as one definitively disproved: both end up
- * in {@link #unmatchedRowNos()}. See {@link #relationHolds(RowRelation,
- * SourceRow, Map)} for why that's hardened rather than treated as merely
- * "unresolved". {@link #violatingRows()} and friends resolve the tracked
- * row numbers back to actual {@link SourceRow}s on demand, rather than
- * this class holding them eagerly.</p>
+ * in {@link #unmatchedRowNos()} -- see {@link
+ * RowRelation.BindOp#eval(Cell, RowRelation.CellOrRowNo)} for why
+ * redaction specifically is hardened this way, rather than treated as
+ * merely unresolved. {@link #violatingRows()} and friends resolve the
+ * tracked row numbers back to actual {@link SourceRow}s on demand,
+ * rather than this class holding them eagerly.</p>
  */
 public final class ShapeVerification {
 
@@ -67,7 +68,7 @@ public final class ShapeVerification {
 
 
 
-  public static ShapeVerification verify2(Receipt receipt, ReceiptShape shape) {
+  public static ShapeVerification verify(Receipt receipt, ReceiptShape shape) {
     Map<URI, ChainReceipt> receiptMap = Maps.toMapView(receipt.chains(), ChainReceipt::chainUri);
 
     // every primary chain must be present in the receipt, with the right
@@ -129,6 +130,7 @@ public final class ShapeVerification {
 
   /** Chains in {@link #receipt()} that {@link #shape()} says nothing about at all (neither a relation's subject nor referenced by one). */
   public List<URI> uncoveredChains() {
+    
     // TODO: compute on the fly
     throw new UnsupportedOperationException();
   }
@@ -136,7 +138,8 @@ public final class ShapeVerification {
   /** Row numbers, by chain, that a relation either disproved or couldn't confirm. Empty on the happy path. */
   public Map<URI, List<Long>> unmatchedRowNos() { return unmatchedRowNos; }
 
-  public boolean hasViolations() { return !unmatchedRowNos.isEmpty(); }
+  /** {@code true} iff {@link #unmatchedRowNos()} is empty -- the happy path. */
+  public boolean isValid() { return unmatchedRowNos.isEmpty(); }
 
 
   // -- convenience / drill-down (resolved on demand, not held eagerly) -------

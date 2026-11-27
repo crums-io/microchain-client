@@ -74,7 +74,8 @@ public final class ReceiptShape {
   private final Map<URI, Integer> primaryRows;
 
   /**
-   * Creates a new instance whose first {@linkplain #relations() relation}'s
+   * Creates a new instance using default primary-chain row-count
+   * expectations. The first {@linkplain #relations() relation}'s
    * {@linkplain RowRelation#refChainUris() refChainUris()} default to
    * {@link PrimaryChain#rows() rows} {@code 1} (exactly one row) -- the
    * single-primary-chain case this class originally supported -- and every
@@ -127,6 +128,8 @@ public final class ReceiptShape {
 
 
   private void checkRelations() throws IllegalArgumentException {
+    
+
     Map<URI, RowRelation> definedBy = new HashMap<>();
     for (RowRelation relation : relations) {
       URI def = relation.chainUri();
@@ -191,11 +194,11 @@ public final class ReceiptShape {
 
   /**
    * Returns this shape's primary chains -- the independent roots {@link
-   * #relations()} hang off of, with each one's row-count code resolved via
-   * the {@code primaryRows} map this shape was constructed with (defaulting
-   * to {@code 0}, unbounded, when a discovered chain has no entry there).
-   * Usually a singleton. Computed fresh from {@link #relations()} on every
-   * call, not cached.
+   * #relations()} hang off of. Usually a singleton. Each one's row-count
+   * code is resolved via the {@code primaryRows} map this shape was
+   * constructed with (defaulting to {@code 0}, unbounded, when a
+   * discovered chain has no entry there); computed fresh from {@link
+   * #relations()} on every call, not cached.
    */
   public List<PrimaryChain> primaryChains() {
     Set<URI> defined = new HashSet<>();
@@ -300,6 +303,7 @@ public final class ReceiptShape {
 
     // -- JSON parser -----------------------------------------------------------
 
+    /** JSON {@link PrimaryChain} parser. */
     public static class Parser implements JsonEntityParser<PrimaryChain> {
 
       @Override
@@ -335,6 +339,7 @@ public final class ReceiptShape {
   // primaryRows lookup map, not for the (never-serialized) discovered list
   // ReceiptShape#primaryChains() returns.
 
+  /** JSON {@link ReceiptShape} parser. */
   public static class Parser implements JsonEntityParser<ReceiptShape> {
 
     @Override

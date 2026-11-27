@@ -13,11 +13,11 @@ import io.crums.util.json.JsonUtils;
 import io.crums.util.json.simple.JSONObject;
 
 /**
- * A named, reusable recipe for generating a {@link Receipt}: an ordered
- * list of {@link RowSelector}s, the first of which is the "driver" fed
- * directly by the caller's generation-time inputs, with every later entry
- * deriving its own selector's bound values from rows already resolved for
- * an earlier entry. See {@link RowSelector} for the full binding rules.
+ * A named, reusable recipe for generating a {@link Receipt}. An ordered
+ * list of {@link LedgerRowSelector}s, the first of which is the "driver"
+ * fed directly by the caller's generation-time inputs, with every later
+ * step deriving its own bound values from a row already selected by an
+ * earlier step. See {@link LedgerRowSelector} for the full binding rules.
  *
  * <p>Declared under a local config file's {@code receipt_templates} object,
  * keyed by template name:</p>
@@ -26,9 +26,9 @@ import io.crums.util.json.simple.JSONObject;
  *   "receipt_templates": {
  *     "order-receipt": {
  *       "chains": [
- *         { "chain": "orders" },
- *         { "chain": "order_items", "where": "order_id = ?", "args": ["ROW_NO(:orders)"] },
- *         { "chain": "customers",   "where": "customer_id = ?", "args": [":orders.customer_id"] }
+ *         { "alias": "orders" },
+ *         { "alias": "order_items", "where": "order_id = ?", "args": ["ROW_NO(:orders)"] },
+ *         { "alias": "customers",   "where": "customer_id = ?", "args": [":orders.customer_id"] }
  *       ]
  *     }
  *   }
@@ -39,43 +39,44 @@ public final class ReceiptGeneratorTemplate {
 
   public static final Parser PARSER = new Parser();
 
-  private final List<RowSelector> chains;
+  private final List<LedgerRowSelector> selectors;
 
-  /** @param chains the template's row selectors, in resolution order */
-  public ReceiptGeneratorTemplate(List<RowSelector> chains) {
-    this.chains = List.copyOf(chains);
-    if (this.chains.isEmpty())
-      throw new IllegalArgumentException("a receipt template must declare at least one chain");
+  /** @param selectors the template's row-selection steps, in resolution order */
+  public ReceiptGeneratorTemplate(List<LedgerRowSelector> selectors) {
+    this.selectors = List.copyOf(selectors);
+    if (this.selectors.isEmpty())
+      throw new IllegalArgumentException("a receipt template must declare at least one selector");
   }
 
-  public List<RowSelector> chains() { return chains; }
+  public List<LedgerRowSelector> selectors() { return selectors; }
 
   @Override
   public boolean equals(Object o) {
-    return o == this || o instanceof ReceiptGeneratorTemplate other && chains.equals(other.chains);
+    return o == this || o instanceof ReceiptGeneratorTemplate other && selectors.equals(other.selectors);
   }
 
   @Override
   public int hashCode() {
-    return chains.hashCode();
+    return selectors.hashCode();
   }
 
 
   // -- JSON parser -----------------------------------------------------------
 
+  /** JSON {@link ReceiptGeneratorTemplate} parser. */
   public static class Parser implements JsonEntityParser<ReceiptGeneratorTemplate> {
 
     @Override
     public JSONObject injectEntity(ReceiptGeneratorTemplate tmpl, JSONObject jObj) {
-      jObj.put(CHAINS_KEY, RowSelector.PARSER.toJsonArray(tmpl.chains()));
+      jObj.put(CHAINS_KEY, LedgerRowSelector.PARSER.toJsonArray(tmpl.selectors()));
       return jObj;
     }
 
     @Override
     public ReceiptGeneratorTemplate toEntity(JSONObject jObj) throws JsonParsingException {
-      List<RowSelector> chains =
-          RowSelector.PARSER.toEntityList(JsonUtils.getJsonArray(jObj, CHAINS_KEY, true));
-      return new ReceiptGeneratorTemplate(chains);
+      List<LedgerRowSelector> selectors =
+          LedgerRowSelector.PARSER.toEntityList(JsonUtils.getJsonArray(jObj, CHAINS_KEY, true));
+      return new ReceiptGeneratorTemplate(selectors);
     }
   }
 }

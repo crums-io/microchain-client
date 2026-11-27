@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
  * <p>Deliberately textual, not AST-based. A literal range written with
  * internal whitespace (e.g. {@code 1 .. 1000000}) is tokenized by Qute's
  * own parser into several separate positional parameters rather than one
- * contiguous value (verified against qute-core 3.17.6) -- a check against
+ * contiguous value (verified against qute-core 3.40.1) -- a check against
  * the parsed section's parameter map would silently miss that form. A
  * plain regex over the raw source handles every whitespace variant
  * uniformly, at the cost of also flagging a coincidental {@code 1..5} in

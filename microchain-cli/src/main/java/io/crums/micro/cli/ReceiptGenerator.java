@@ -21,17 +21,19 @@ import io.crums.micro.api.LocalConfig;
 import io.crums.micro.api.LocalConfig.ChainConfig;
 import io.crums.micro.api.SqlConfig;
 import io.crums.micro.api.receipt.ChainReceipt;
+import io.crums.micro.api.receipt.LedgerRowSelector;
 import io.crums.micro.api.receipt.Receipt;
 import io.crums.micro.api.receipt.ReceiptGeneratorTemplate;
-import io.crums.micro.api.receipt.RowSelector;
+import io.crums.micro.api.receipt.ReceiptShape;
+import io.crums.micro.api.receipt.ReceiptShapeGenerator;
 import io.crums.micro.cli.Main.ResolvedQueryConfig;
 import io.crums.micro.http.ChainClient;
 import io.crums.sldg.src.SourceRow;
 
 /**
  * Resolves a {@link ReceiptGeneratorTemplate} into an unanchored {@link Receipt} by walking
- * its {@link RowSelector}s, in order, against the local SQL database(s)
- * named in a {@link LocalConfig}. See {@link RowSelector}'s javadoc for the
+ * its {@link LedgerRowSelector}s, in order, against the local SQL database(s)
+ * named in a {@link LocalConfig}. See {@link LedgerRowSelector}'s javadoc for the
  * full binding rules this implements (the first chain is the "driver",
  * fed directly from caller-supplied inputs; every later chain derives its
  * own bound values from a row already resolved for an earlier chain).
@@ -88,17 +90,60 @@ public class ReceiptGenerator {
     Map<String, Resolved> resolvedByAlias = new LinkedHashMap<>();
     List<ChainReceipt> chainReceipts = new ArrayList<>();
 
-    List<RowSelector> selectors = template.chains();
+    List<LedgerRowSelector> selectors = template.selectors();
     for (int i = 0; i < selectors.size(); i++) {
-      RowSelector sel = selectors.get(i);
+      LedgerRowSelector sel = selectors.get(i);
       Resolved resolved = (i == 0) ? resolveFirst(sel, inputs) : resolveLater(sel, resolvedByAlias);
-      resolvedByAlias.put(sel.chain(), resolved);
+      resolvedByAlias.put(sel.alias(), resolved);
 
       if (!resolved.rows().isEmpty())
-        chainReceipts.add(toChainReceipt(sel.chain(), resolved));
+        chainReceipts.add(toChainReceipt(sel.alias(), resolved));
     }
 
     return new Receipt(chainReceipts);
+  }
+
+  /**
+   * Generates {@code template}'s {@link ReceiptShape} -- never opens a
+   * database connection: each chain's {@code chain_url} and {@code
+   * by_no_query} are resolved the same local-config-first / server-
+   * fallback way {@link #generate} itself resolves them (see {@link
+   * Main#resolveQueryConfig}), and {@code by_no_query}'s column list is
+   * read as text (see {@link ReceiptShapeGenerator#columnLabels(String)}),
+   * never via JDBC.
+   *
+   * @throws IllegalStateException if any chain's {@code chain_url} or
+   *         sql-config can't be resolved, or its {@code by_no_query}
+   *         doesn't parse as a plain {@code SELECT .. FROM ..}
+   * @throws IllegalArgumentException if {@code template} itself doesn't
+   *         translate to a shape -- see {@link ReceiptShapeGenerator#from}
+   */
+  public ReceiptShape generateShape(ReceiptGeneratorTemplate template)
+      throws IOException, InterruptedException {
+
+    List<LedgerRowSelector> selectors = template.selectors();
+    List<LedgerRowSelector> enriched = new ArrayList<>(selectors.size());
+    Map<URI, List<String>> columnLabelByUri = new LinkedHashMap<>();
+
+    for (LedgerRowSelector sel : selectors) {
+      String alias = sel.alias();
+      ChainConfig chainCfg = localConfig.resolve(alias);
+      String chainUrlStr = chainCfg.chainUrl().orElseThrow(() -> new IllegalStateException(
+          "no resolvable chain_url for '" + alias + "' -- set it explicitly or add " +
+          "'base_chain_url' to --local-config"));
+      URI chainUri = URI.create(chainUrlStr);
+
+      ResolvedQueryConfig rqc = resolveConfig(alias, chainCfg, chainUri);
+      try {
+        columnLabelByUri.put(
+            chainUri, ReceiptShapeGenerator.columnLabels(rqc.sqlConfig().byNoQuery()));
+      } catch (IllegalArgumentException e) {
+        throw new IllegalStateException("'" + alias + "': " + e.getMessage(), e);
+      }
+      enriched.add(sel.withChainUri(chainUri));
+    }
+
+    return ReceiptShapeGenerator.from(enriched, columnLabelByUri);
   }
 
   private ChainReceipt toChainReceipt(String alias, Resolved resolved) {
@@ -111,9 +156,9 @@ public class ReceiptGenerator {
 
   // -- first (driver) chain -------------------------------------------------
 
-  private Resolved resolveFirst(RowSelector sel, List<String> inputs)
+  private Resolved resolveFirst(LedgerRowSelector sel, List<String> inputs)
       throws SQLException, IOException, InterruptedException {
-    String alias = sel.chain();
+    String alias = sel.alias();
 
     if (sel.where().isEmpty()) {
       if (inputs.size() != 1)
@@ -154,9 +199,9 @@ public class ReceiptGenerator {
 
   // -- later chains ---------------------------------------------------------
 
-  private Resolved resolveLater(RowSelector sel, Map<String, Resolved> resolvedByAlias)
+  private Resolved resolveLater(LedgerRowSelector sel, Map<String, Resolved> resolvedByAlias)
       throws SQLException, IOException, InterruptedException {
-    String alias = sel.chain();
+    String alias = sel.alias();
     if (sel.where().isEmpty())
       throw new IllegalStateException(
           "'" + alias + "': only the first chain in a template may omit 'where'");
@@ -234,18 +279,26 @@ public class ReceiptGenerator {
     }
   }
 
-  private OpenLedger open(String alias) throws SQLException, IOException, InterruptedException {
-    ChainConfig chainCfg = localConfig.resolve(alias);
+  /**
+   * Resolves the table salt and {@link SqlConfig} needed to query {@code
+   * alias}, local-config-first with server fallback -- never opens a
+   * database connection itself (see {@link Main#resolveQueryConfig}).
+   */
+  private ResolvedQueryConfig resolveConfig(String alias, ChainConfig chainCfg, URI effectiveUrl)
+      throws IOException, InterruptedException {
     String effectiveToken = token != null ? token : chainCfg.accessToken().orElse(null);
-    URI effectiveUrl = chainCfg.chainUrl().map(URI::create).orElse(null);
     ChainClient client = effectiveUrl != null ? Main.newClient(effectiveUrl) : null;
-
-    ResolvedQueryConfig rqc;
     try {
-      rqc = Main.resolveQueryConfig(chainCfg, effectiveUrl, client, effectiveToken);
+      return Main.resolveQueryConfig(chainCfg, effectiveUrl, client, effectiveToken);
     } catch (IllegalStateException e) {
       throw new IllegalStateException("'" + alias + "': " + e.getMessage(), e);
     }
+  }
+
+  private OpenLedger open(String alias) throws SQLException, IOException, InterruptedException {
+    ChainConfig chainCfg = localConfig.resolve(alias);
+    URI effectiveUrl = chainCfg.chainUrl().map(URI::create).orElse(null);
+    ResolvedQueryConfig rqc = resolveConfig(alias, chainCfg, effectiveUrl);
 
     SqlConfig effectiveCfg = rqc.sqlConfig().withDbConfig(
         Main.effectiveDbConfig(rqc.sqlConfig().dbConfig(), chainCfg,

@@ -78,12 +78,13 @@ public class ChainReceiptTest {
     SkipLedger ledger = SkipLedgers.inMemoryInstance();
     Random rnd = new Random(42);
     byte[] mock = new byte[32];
-    for (int i = 0; i < 99; i++) {
+    int i = 1;
+    for (; i < 100; i++) {
       rnd.nextBytes(mock);
-      ledger.appendRows(ByteBuffer.wrap(mock));
+      ledger.commitRows(i, ByteBuffer.wrap(mock));
     }
     for (SourceRow row : realRows)
-      ledger.appendRows(row.hash());
+      ledger.commitRows(i++, row.hash());
     return ledger;
   }
 

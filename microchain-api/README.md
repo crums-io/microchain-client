@@ -32,8 +32,8 @@ Version omitted for now — not yet published anywhere resolvable outside this r
 | `io.crums.micro.api.receipt.Receipt` | One or more related chains' revealed rows — the data behind a "receipt" |
 | `io.crums.micro.api.receipt.ChainReceipt` | One chain's contribution to a `Receipt`: a `SourceReceipt` tied to a `chainUri()` |
 | `io.crums.micro.api.receipt.SourceReceipt` | Revealed source rows, optionally anchored with a commitment path; enforces hash-consistency at construction |
-| `io.crums.micro.api.receipt.ReceiptGeneratorTemplate` | A named, reusable recipe (ordered `RowSelector`s) for generating a `Receipt` — the local config file's `receipt_templates` entries |
-| `io.crums.micro.api.receipt.RowSelector` | One chain's row-selection step within a `ReceiptGeneratorTemplate` (`where` + `args`, referencing earlier steps by alias) |
+| `io.crums.micro.api.receipt.ReceiptGeneratorTemplate` | A named, reusable recipe (ordered `LedgerRowSelector`s) for generating a `Receipt` — the local config file's `receipt_templates` entries |
+| `io.crums.micro.api.receipt.LedgerRowSelector` | One row-selection step within a `ReceiptGeneratorTemplate`: which local ledger (`alias()`) to query, plus `where` + `args`, referencing earlier steps by alias |
 
 Each record has a nested `Parser` that implements
 `JsonEntityParser<T>` (from **jsonimple**) for both serialisation and
@@ -105,7 +105,7 @@ narrower, derived view, present only when `chainUri()` is actually an
 `http`/`https` URL.
 
 A `ReceiptGeneratorTemplate` is a named, reusable recipe for producing a
-`Receipt`: an ordered list of `RowSelector`s, the first ("driver") fed
+`Receipt`: an ordered list of `LedgerRowSelector`s, the first ("driver") fed
 directly by the caller's generation-time input, each later one deriving
 its own lookup value(s) — via `ROW_NO(:alias)` or `:alias.column` — from a
 row already resolved by an earlier step. See the top-level README's

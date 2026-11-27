@@ -44,7 +44,7 @@ public class ApiConstants {
 
   // local config file -- 'receipt_templates' object
   public static final String RECEIPT_TEMPLATES_KEY = "receipt_templates";
-  public static final String CHAIN_KEY             = "chain";
+  public static final String ALIAS_KEY             = "alias";
   public static final String WHERE_KEY             = "where";
   public static final String ARGS_KEY              = "args";
 

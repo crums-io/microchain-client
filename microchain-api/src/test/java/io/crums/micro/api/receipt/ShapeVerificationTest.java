@@ -18,7 +18,7 @@ import io.crums.sldg.src.SourceRow;
 import io.crums.sldg.src.SourceRowBuilder;
 
 /**
- * Tests {@link ShapeVerification#verify2(Receipt, ReceiptShape)}: the happy
+ * Tests {@link ShapeVerification#verify(Receipt, ReceiptShape)}: the happy
  * path, relation violations, primary-chain presence/row-count checks,
  * uncovered chains, and the redaction-hardening rule end to end.
  */
@@ -45,9 +45,9 @@ public class ShapeVerificationTest {
         List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new RowNoRef(ORDERS))));
     Receipt receipt = new Receipt(List.of(chainOf(ORDERS, order), chainOf(ITEMS, item)));
 
-    ShapeVerification v = ShapeVerification.verify2(receipt, shape);
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
     assertTrue(v.unmatchedRowNos().isEmpty());
-    assertFalse(v.hasViolations());
+    assertTrue(v.isValid());
   }
 
   @Test
@@ -59,8 +59,8 @@ public class ShapeVerificationTest {
         List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new RowNoRef(ORDERS))));
     Receipt receipt = new Receipt(List.of(chainOf(ORDERS, order), chainOf(ITEMS, item)));
 
-    ShapeVerification v = ShapeVerification.verify2(receipt, shape);
-    assertTrue(v.hasViolations());
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
+    assertFalse(v.isValid());
     assertEquals(List.of(7L), v.unmatchedRowNos().get(ITEMS));
     assertEquals(List.of(item), v.violatingRows(ITEMS));
   }
@@ -76,7 +76,7 @@ public class ShapeVerificationTest {
     Receipt receipt = new Receipt(List.of(
         chainOf(ORDERS, order), chainOf(ITEMS, goodItem, badItem)));
 
-    ShapeVerification v = ShapeVerification.verify2(receipt, shape);
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
     assertEquals(List.of(8L), v.unmatchedRowNos().get(ITEMS));
   }
 
@@ -91,8 +91,8 @@ public class ShapeVerificationTest {
     // ORDERS never shows up in the receipt at all
     Receipt receipt = new Receipt(List.of(chainOf(ITEMS, item)));
 
-    ShapeVerification v = ShapeVerification.verify2(receipt, shape);
-    assertTrue(v.hasViolations());
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
+    assertFalse(v.isValid());
     assertEquals(List.of(7L), v.unmatchedRowNos().get(ITEMS));
   }
 
@@ -108,8 +108,8 @@ public class ShapeVerificationTest {
     Receipt receipt = new Receipt(List.of(
         chainOf(ORDERS, order1, order2), chainOf(ITEMS, item)));
 
-    ShapeVerification v = ShapeVerification.verify2(receipt, shape);
-    assertTrue(v.hasViolations());
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
+    assertFalse(v.isValid());
     assertTrue(v.unmatchedRowNos().containsKey(ORDERS));
     assertTrue(v.unmatchedRowNos().containsKey(ITEMS));
   }
@@ -129,7 +129,7 @@ public class ShapeVerificationTest {
     Receipt receipt = new Receipt(List.of(
         chainOf(ORDERS, order), chainOf(ITEMS, item), chainOf(unrelated, stray)));
 
-    ShapeVerification v = ShapeVerification.verify2(receipt, shape);
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
     assertEquals(List.of(3L), v.unmatchedRowNos().get(unrelated));
     // the correctly-related ITEMS row is untouched
     assertNull(v.unmatchedRowNos().get(ITEMS));
@@ -152,8 +152,8 @@ public class ShapeVerificationTest {
     SourceRow redactedItem = item.redact(0);
     Receipt receipt = new Receipt(List.of(chainOf(ORDERS, order), chainOf(ITEMS, redactedItem)));
 
-    ShapeVerification v = ShapeVerification.verify2(receipt, shape);
-    assertFalse(v.hasViolations());
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
+    assertTrue(v.isValid());
   }
 
   @Test
@@ -174,8 +174,8 @@ public class ShapeVerificationTest {
     Receipt receipt = new Receipt(List.of(
         chainOf(ORDERS, redactedOrder), chainOf(ITEMS, redactedItem)));
 
-    ShapeVerification v = ShapeVerification.verify2(receipt, shape);
-    assertTrue(v.hasViolations());
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
+    assertFalse(v.isValid());
     assertEquals(List.of(7L), v.unmatchedRowNos().get(ITEMS));
   }
 
@@ -191,7 +191,7 @@ public class ShapeVerificationTest {
         List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new CellRef(ORDERS, 1))));
     Receipt receipt = new Receipt(List.of(chainOf(ORDERS, order), chainOf(ITEMS, item)));
 
-    ShapeVerification v = ShapeVerification.verify2(receipt, shape);
-    assertFalse(v.hasViolations());
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
+    assertTrue(v.isValid());
   }
 }
