@@ -172,6 +172,34 @@ public class ReceiptViewModelTest {
   }
 
   @Test
+  public void testAccessBudget_tripsOnLiteralLoop_noCellDataTouched() {
+    // Mirrors testInterruptedThread_abortsOnLiteralLoop_noCellDataTouched
+    // above, but for the access-count budget rather than interrupt: a
+    // loop body that never touches a cell never reaches SourceRowView's
+    // AccessListener hook, so this confirms the SAME checkBudget() call
+    // the trace listener drives (once per resolved node -- here, the
+    // literal "x" body resolved once per iteration) is what actually
+    // stops a TemplateShapeGuard-style oversized literal range (see
+    // TemplateShapeGuardTest) from spinning forever -- a genuine backstop
+    // for content that slips past (or predates) that publish-time check,
+    // not just a theoretical one. CappedRenderer's char budget alone
+    // wouldn't catch this either if "x" were removed (nothing to measure),
+    // but even with it present, the budget here trips long before the
+    // 1,000,000-character char budget would.
+    SourceRowBuilder builder = new SourceRowBuilder();
+    SourceRow row = builder.buildRow(1L, "Acme Corp", 42L);
+    ChainReceipt cr = new ChainReceipt(CHAIN_URL, List.of(row), Optional.empty());
+    // one row counted during construction, leaving 9 more accesses before
+    // the budget of 10 is exceeded -- well short of the loop's 1,000,000
+    ReceiptViewModel vm = new ReceiptViewModel(new Receipt(List.of(cr)), new ReceiptRenderSettings(), 10);
+    Engine engine = QutePreprocesser.newEngine(vm);
+
+    Template t = engine.parse("{#for i in 1000000}x{/for}");
+    assertThrows(RenderAccessBudgetExceededException.class,
+        () -> CappedRenderer.render(t.data(vm), 1_000_000));
+  }
+
+  @Test
   public void testMultiRowChain_everyRowIndividuallyWrapped() {
     // ChainReceipt.rows() must come back with EVERY row wrapped, not just
     // row 0 -- confirms decorate(ChainReceipt)'s Lists.map covers the whole
