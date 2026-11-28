@@ -125,7 +125,8 @@ public final class RowRelation {
 
     /**
      * Creates and returns a hash-comparison instance. The
-     * given argument is not positionally modified.
+     * given argument is not positionally modified. The present use case is
+     * for the commitment-hash of a row in another chain.
      * 
      * @param hash 32-byte hash (do not modify, not copied)
      * 
@@ -196,7 +197,7 @@ public final class RowRelation {
 
 
     /**
-     * Record-like equality semanitcs.
+     * Record-like equality semanitcs. (Not exercised anywhere in this codebase.)
      * @return {@code o instanceof CellOrRowNo other && other.cell().equals(cell())}
      */
     @Override 
@@ -238,7 +239,13 @@ public final class RowRelation {
      * Value in <em>left</em> cell equals <em>right</em> {@linkplain Cell#hash() cell hash}.
      * <br/>Symbol: {@code "=H"}.
      */
-    H_EQ("=H");
+    EQ_H("=H"),
+    /**
+     * Value in <em>left</em> cell equals the (skipledger) commitment hash of a row
+     * in another chain.
+     * <br/>Symbol: {@code "=C"}.
+     */
+    EQ_C("=C");
 
     private final String symbol;
 
@@ -246,6 +253,11 @@ public final class RowRelation {
       this.symbol = symbol;
     }
 
+    /**
+     * Returns this op's symbol. Used in JSON.
+     * 
+     * @see #forSymbol(String)
+     */
     public String symbol() {
       return symbol;
     }
@@ -266,7 +278,8 @@ public final class RowRelation {
         return false;
       return switch (this) {
       case EQ -> left.equalValue(right);
-      case H_EQ -> hashOfCell(left, right);
+      case EQ_H -> hashOfCell(left, right);
+      case EQ_C -> left.dataType().isHash() && left.equalValue(right);
       default -> false;
       };
     }
@@ -280,6 +293,11 @@ public final class RowRelation {
     }
 
 
+    /**
+     * Returns the instance with the given {@code symbol}.
+     * 
+     * @see #symbol()
+     */
     public static BindOp forSymbol(String symbol)
         throws IllegalArgumentException {
       for (var op : values()) {

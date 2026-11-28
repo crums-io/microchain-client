@@ -116,7 +116,7 @@ public class RowRelationTest extends SelfAwareTestCase {
   }
 
 
-  // -- BindOp.H_EQ ---------------------------------------------------------------
+  // -- BindOp.EQ_H ---------------------------------------------------------------
 
   @Test
   public void testHEq_leftHoldsRightsHash_holds() {
@@ -126,7 +126,7 @@ public class RowRelationTest extends SelfAwareTestCase {
     bCell.hash().duplicate().get(hashBytes);
 
     SourceRow a = builder.buildRow(1L, List.of(DataType.HASH), List.of(hashBytes));
-    assertTrue(BindOp.H_EQ.eval(cellAt(a, 0), new CellOrRowNo(bCell)));
+    assertTrue(BindOp.EQ_H.eval(cellAt(a, 0), new CellOrRowNo(bCell)));
   }
 
   @Test
@@ -136,7 +136,7 @@ public class RowRelationTest extends SelfAwareTestCase {
     byte[] wrongHash = new byte[32]; // all zeros -- not b's real hash
 
     SourceRow a = builder.buildRow(1L, List.of(DataType.HASH), List.of(wrongHash));
-    assertFalse(BindOp.H_EQ.eval(cellAt(a, 0), new CellOrRowNo(bCell)));
+    assertFalse(BindOp.EQ_H.eval(cellAt(a, 0), new CellOrRowNo(bCell)));
   }
 
 
@@ -228,7 +228,7 @@ public class RowRelationTest extends SelfAwareTestCase {
 
   @Test
   public void testRoundtrip_cellRef() {
-    assertRoundtrip(new RowRelation(ITEMS, 1, BindOp.H_EQ, new CellRef(ORDERS, 2)));
+    assertRoundtrip(new RowRelation(ITEMS, 1, BindOp.EQ_H, new CellRef(ORDERS, 2)));
   }
 
 
@@ -251,8 +251,8 @@ public class RowRelationTest extends SelfAwareTestCase {
   public void printJson_cellRef() {
     final Object label = new Object() { };
     printMethod(label);
-    RowRelation rel = new RowRelation(ITEMS, 1, BindOp.H_EQ, new CellRef(ORDERS, 2));
-    System.out.println("RowRelation (cell ref, H_EQ):");
+    RowRelation rel = new RowRelation(ITEMS, 1, BindOp.EQ_H, new CellRef(ORDERS, 2));
+    System.out.println("RowRelation (cell ref, EQ_H):");
     System.out.println(JsonPrinter.toJson(RowRelation.PARSER.toJsonObject(rel)));
   }
 }

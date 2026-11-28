@@ -14,6 +14,8 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 
+import io.crums.sldg.Path;
+import io.crums.sldg.PathPack;
 import io.crums.sldg.src.Cell;
 import io.crums.sldg.src.SourceRow;
 import io.crums.util.collections.Lists;
@@ -195,7 +197,7 @@ public final class ShapeVerification {
       return false;
     Cell subject = cells.get(rel.cellIndex());
 
-    Optional<RowRelation.CellOrRowNo> arg = resolveArg(rel.arg(), byUri);
+    Optional<RowRelation.CellOrRowNo> arg = resolveArg(rel.op(), rel.arg(), byUri);
     if (arg.isEmpty())
       return false;
 
@@ -203,11 +205,15 @@ public final class ShapeVerification {
   }
 
   private static Optional<RowRelation.CellOrRowNo> resolveArg(
-      RowRelation.ArgRef arg, Map<URI, ChainReceipt> byUri) {
+      RowRelation.BindOp op, RowRelation.ArgRef arg, Map<URI, ChainReceipt> byUri) {
     ChainReceipt chain = byUri.get(arg.chainUri());
     if (chain == null || chain.rows().size() != 1)
       return Optional.empty();
     SourceRow singleRow = chain.rows().get(0);
+
+    if (op == RowRelation.BindOp.EQ_C)
+      return resolveCommitmentHash(chain, singleRow.no(), arg);
+
     if (arg instanceof RowRelation.CellRef cellRef) {
       List<Cell> cells = singleRow.cells();
       if (cellRef.cellIndex() >= cells.size())
@@ -215,5 +221,24 @@ public final class ShapeVerification {
       return Optional.of(new RowRelation.CellOrRowNo(cells.get(cellRef.cellIndex())));
     }
     return Optional.of(new RowRelation.CellOrRowNo(singleRow.no()));
+  }
+
+  /**
+   * Resolves {@link RowRelation.BindOp#EQ_C}'s argument: the skipledger
+   * commitment hash of {@code rowNo} in {@code chain}. Requires a {@link
+   * RowRelation.RowNoRef} ({@code arg} must name a row, not a cell value --
+   * a {@link RowRelation.CellRef} has no defined meaning here) and an
+   * anchored {@code chain} whose {@link Path} actually covers {@code
+   * rowNo}; anything else is unresolvable, same as any other {@code
+   * resolveArg} failure.
+   */
+  private static Optional<RowRelation.CellOrRowNo> resolveCommitmentHash(
+      ChainReceipt chain, long rowNo, RowRelation.ArgRef arg) {
+    if (!(arg instanceof RowRelation.RowNoRef))
+      return Optional.empty();
+    Optional<Path> path = chain.state().map(PathPack::path);
+    if (path.isEmpty() || !path.get().hasRowCovered(rowNo))
+      return Optional.empty();
+    return Optional.of(RowRelation.CellOrRowNo.ofHash(path.get().getRowHash(rowNo)));
   }
 }

@@ -6,6 +6,7 @@ package io.crums.micro.api.receipt;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.net.URI;
+import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,6 +15,10 @@ import org.junit.jupiter.api.Test;
 import io.crums.micro.api.receipt.RowRelation.BindOp;
 import io.crums.micro.api.receipt.RowRelation.CellRef;
 import io.crums.micro.api.receipt.RowRelation.RowNoRef;
+import io.crums.sldg.Path;
+import io.crums.sldg.PathPack;
+import io.crums.sldg.SkipLedger;
+import io.crums.sldg.SkipLedgers;
 import io.crums.sldg.src.SourceRow;
 import io.crums.sldg.src.SourceRowBuilder;
 
@@ -31,6 +36,20 @@ public class ShapeVerificationTest {
 
   private ChainReceipt chainOf(URI chainUri, SourceRow... rows) {
     return new ChainReceipt(chainUri, List.of(rows), Optional.empty());
+  }
+
+  /** Commits {@code row} alone, as a fresh in-memory ledger's first row, and packs its path. */
+  private PathPack anchorPack(SourceRow row) {
+    SkipLedger ledger = SkipLedgers.inMemoryInstance();
+    ledger.commitRows(row.no(), row.hash());
+    Path path = ledger.getPath(List.of(row.no()));
+    return PathPack.forPath(path);
+  }
+
+  private byte[] toBytes(ByteBuffer buf) {
+    byte[] bytes = new byte[buf.remaining()];
+    buf.duplicate().get(bytes);
+    return bytes;
   }
 
 
@@ -193,5 +212,81 @@ public class ShapeVerificationTest {
 
     ShapeVerification v = ShapeVerification.verify(receipt, shape);
     assertTrue(v.isValid());
+  }
+
+
+  // -- EQ_C: commitment-hash cross-reference ---------------------------------
+
+  @Test
+  public void testEqC_matchingCommitmentHash_verifies() {
+    SourceRow order = builder.buildRow(1L, "order-1");
+    PathPack pack = anchorPack(order);
+    ChainReceipt orders = new ChainReceipt(ORDERS, List.of(order), Optional.of(pack));
+
+    byte[] commitHash = toBytes(pack.path().getRowHash(1L));
+    SourceRow item = builder.buildRow(7L, commitHash); // guessed as a HASH-type cell
+
+    ReceiptShape shape = new ReceiptShape(
+        List.of(new RowRelation(ITEMS, 0, BindOp.EQ_C, new RowNoRef(ORDERS))));
+    Receipt receipt = new Receipt(List.of(orders, chainOf(ITEMS, item)));
+
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
+    assertTrue(v.isValid());
+  }
+
+  @Test
+  public void testEqC_wrongCommitmentHash_violation() {
+    SourceRow order = builder.buildRow(1L, "order-1");
+    PathPack pack = anchorPack(order);
+    ChainReceipt orders = new ChainReceipt(ORDERS, List.of(order), Optional.of(pack));
+
+    byte[] wrongHash = toBytes(pack.path().getRowHash(1L));
+    wrongHash[0] ^= 0x1; // no longer the real commitment hash
+    SourceRow item = builder.buildRow(7L, wrongHash);
+
+    ReceiptShape shape = new ReceiptShape(
+        List.of(new RowRelation(ITEMS, 0, BindOp.EQ_C, new RowNoRef(ORDERS))));
+    Receipt receipt = new Receipt(List.of(orders, chainOf(ITEMS, item)));
+
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
+    assertFalse(v.isValid());
+    assertEquals(List.of(7L), v.unmatchedRowNos().get(ITEMS));
+  }
+
+  @Test
+  public void testEqC_unanchoredReferencedChain_violation() {
+    // ORDERS carries no commitment path at all -- EQ_C has nothing to
+    // compare against, so this counts as a violation, same as any other
+    // unresolvable arg (see ShapeVerification's class javadoc).
+    SourceRow order = builder.buildRow(1L, "order-1");
+    ChainReceipt orders = chainOf(ORDERS, order); // Optional.empty() state
+
+    SourceRow item = builder.buildRow(7L, new byte[32]);
+
+    ReceiptShape shape = new ReceiptShape(
+        List.of(new RowRelation(ITEMS, 0, BindOp.EQ_C, new RowNoRef(ORDERS))));
+    Receipt receipt = new Receipt(List.of(orders, chainOf(ITEMS, item)));
+
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
+    assertFalse(v.isValid());
+  }
+
+  @Test
+  public void testEqC_cellRefArg_unresolvable_violation() {
+    // EQ_C has no defined meaning for a CellRef (a cell value isn't a row
+    // number) -- confirms it's rejected as unresolvable rather than
+    // misread as something else.
+    SourceRow order = builder.buildRow(1L, "order-1", 42L);
+    PathPack pack = anchorPack(order);
+    ChainReceipt orders = new ChainReceipt(ORDERS, List.of(order), Optional.of(pack));
+
+    SourceRow item = builder.buildRow(7L, new byte[32]);
+
+    ReceiptShape shape = new ReceiptShape(
+        List.of(new RowRelation(ITEMS, 0, BindOp.EQ_C, new CellRef(ORDERS, 1))));
+    Receipt receipt = new Receipt(List.of(orders, chainOf(ITEMS, item)));
+
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
+    assertFalse(v.isValid());
   }
 }

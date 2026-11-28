@@ -27,7 +27,7 @@ import io.crums.micro.api.receipt.RowRelation.RowNoRef;
  * <p>
  * A {@link LedgerRowSelector}'s {@code where} is opaque SQL; a {@link
  * RowRelation} is deliberately narrower (one {@link BindOp#EQ} or {@link
- * BindOp#H_EQ} comparison, no ordering operators, no compound {@code
+ * BindOp#EQ_H} comparison, no ordering operators, no compound {@code
  * AND}/{@code OR}). Only a {@code where} of the exact shape {@code "column
  * = ?"} (a single predicate, one placeholder) translates; anything else --
  * a compound predicate, a non-equality operator, more than one {@code ?}
