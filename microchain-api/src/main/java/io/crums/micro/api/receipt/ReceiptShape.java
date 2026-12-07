@@ -7,6 +7,7 @@ import static io.crums.micro.api.ApiConstants.*;
 
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -183,7 +184,7 @@ public final class ReceiptShape {
       covered.add(relation.chainUri());
       covered.addAll(relation.refChainUris());
     }
-    return Set.copyOf(covered);
+    return Collections.unmodifiableSet(covered);
   }
 
 

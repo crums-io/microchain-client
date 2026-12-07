@@ -32,5 +32,11 @@ public final class ReservedSystemNames {
    */
   public static final String RECEIPT_TEMPLATES = SYS_PREFIX + "/receipt_templates";
 
+  /**
+   * The per-user receipt-shapes chain's name in {@code chain_infos} --
+   * same role as {@link #RECEIPT_TEMPLATES}, one level over.
+   */
+  public static final String RECEIPT_SHAPES = SYS_PREFIX + "/receipt_shapes";
+
   private ReservedSystemNames() { }
 }

@@ -47,28 +47,28 @@ public class RowRelationTest extends SelfAwareTestCase {
   public void testEq_equalValues_holds() {
     SourceRow a = builder.buildRow(1L, "order-1", 42L);
     SourceRow b = builder.buildRow(7L, 42L); // same value, different column
-    assertTrue(BindOp.EQ.eval(cellAt(a, 1), new CellOrRowNo(cellAt(b, 0))));
+    assertTrue(BindOp.EQ.eval(new CellOrRowNo(cellAt(a, 1)), new CellOrRowNo(cellAt(b, 0))));
   }
 
   @Test
   public void testEq_unequalValues_fails() {
     SourceRow a = builder.buildRow(1L, 42L);
     SourceRow b = builder.buildRow(7L, 43L);
-    assertFalse(BindOp.EQ.eval(cellAt(a, 0), new CellOrRowNo(cellAt(b, 0))));
+    assertFalse(BindOp.EQ.eval(new CellOrRowNo(cellAt(a, 0)), new CellOrRowNo(cellAt(b, 0))));
   }
 
   @Test
   public void testEq_numericCoercion_longVsBigDecimal_holds() {
     SourceRow a = builder.buildRow(1L, 5L);
     SourceRow b = builder.buildRow(7L, BigDecimal.valueOf(5.00));
-    assertTrue(BindOp.EQ.eval(cellAt(a, 0), new CellOrRowNo(cellAt(b, 0))));
+    assertTrue(BindOp.EQ.eval(new CellOrRowNo(cellAt(a, 0)), new CellOrRowNo(cellAt(b, 0))));
   }
 
   @Test
   public void testEq_rowNoRef_matches() {
     SourceRow a = builder.buildRow(1L, 7L); // cell literally holds the value 7
-    assertTrue(BindOp.EQ.eval(cellAt(a, 0), new CellOrRowNo(7L)));
-    assertFalse(BindOp.EQ.eval(cellAt(a, 0), new CellOrRowNo(8L)));
+    assertTrue(BindOp.EQ.eval(new CellOrRowNo(cellAt(a, 0)), new CellOrRowNo(7L)));
+    assertFalse(BindOp.EQ.eval(new CellOrRowNo(cellAt(a, 0)), new CellOrRowNo(8L)));
   }
 
 
@@ -83,7 +83,7 @@ public class RowRelationTest extends SelfAwareTestCase {
     SourceRow b = builder.buildRow(7L, 42L);
     Cell left = cellAt(a, 0).redact();
     Cell right = cellAt(b, 0);
-    assertTrue(BindOp.EQ.eval(left, new CellOrRowNo(right)));
+    assertTrue(BindOp.EQ.eval(new CellOrRowNo(left), new CellOrRowNo(right)));
   }
 
   @Test
@@ -92,7 +92,7 @@ public class RowRelationTest extends SelfAwareTestCase {
     SourceRow b = builder.buildRow(7L, 43L);
     Cell left = cellAt(a, 0).redact();
     Cell right = cellAt(b, 0);
-    assertFalse(BindOp.EQ.eval(left, new CellOrRowNo(right)));
+    assertFalse(BindOp.EQ.eval(new CellOrRowNo(left), new CellOrRowNo(right)));
   }
 
   @Test
@@ -105,14 +105,14 @@ public class RowRelationTest extends SelfAwareTestCase {
     // comparison is hardened to false regardless: that's the whole point
     // (it's what stops two unrelated receipts being stitched into a forged
     // one by redacting away the discriminating cell).
-    assertFalse(BindOp.EQ.eval(left, new CellOrRowNo(right)));
+    assertFalse(BindOp.EQ.eval(new CellOrRowNo(left), new CellOrRowNo(right)));
   }
 
   @Test
   public void testEq_nullValue_hardenedToFalse() {
     SourceRow a = builder.buildRow(1L, (Object) null);
     SourceRow b = builder.buildRow(7L, (Object) null);
-    assertFalse(BindOp.EQ.eval(cellAt(a, 0), new CellOrRowNo(cellAt(b, 0))));
+    assertFalse(BindOp.EQ.eval(new CellOrRowNo(cellAt(a, 0)), new CellOrRowNo(cellAt(b, 0))));
   }
 
 
@@ -126,7 +126,7 @@ public class RowRelationTest extends SelfAwareTestCase {
     bCell.hash().duplicate().get(hashBytes);
 
     SourceRow a = builder.buildRow(1L, List.of(DataType.HASH), List.of(hashBytes));
-    assertTrue(BindOp.EQ_H.eval(cellAt(a, 0), new CellOrRowNo(bCell)));
+    assertTrue(BindOp.EQ_H.eval(new CellOrRowNo(cellAt(a, 0)), new CellOrRowNo(bCell)));
   }
 
   @Test
@@ -136,7 +136,7 @@ public class RowRelationTest extends SelfAwareTestCase {
     byte[] wrongHash = new byte[32]; // all zeros -- not b's real hash
 
     SourceRow a = builder.buildRow(1L, List.of(DataType.HASH), List.of(wrongHash));
-    assertFalse(BindOp.EQ_H.eval(cellAt(a, 0), new CellOrRowNo(bCell)));
+    assertFalse(BindOp.EQ_H.eval(new CellOrRowNo(cellAt(a, 0)), new CellOrRowNo(bCell)));
   }
 
 

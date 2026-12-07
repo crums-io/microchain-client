@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.net.URI;
 import java.nio.ByteBuffer;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -154,6 +155,73 @@ public class ShapeVerificationTest {
     assertNull(v.unmatchedRowNos().get(ITEMS));
   }
 
+  @Test
+  public void testUncoveredChains_strayChainReported() {
+    SourceRow order = builder.buildRow(1L, "order-1");
+    SourceRow item = builder.buildRow(7L, 1L);
+    URI unrelated = URI.create("https://micro.crums.io/bikeshop/unrelated");
+    SourceRow stray = builder.buildRow(3L, "stray");
+
+    ReceiptShape shape = new ReceiptShape(
+        List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new RowNoRef(ORDERS))));
+    Receipt receipt = new Receipt(List.of(
+        chainOf(ORDERS, order), chainOf(ITEMS, item), chainOf(unrelated, stray)));
+
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
+    assertEquals(List.of(unrelated), v.uncoveredChains());
+  }
+
+  @Test
+  public void testUncoveredChains_multipleStrays_preserveReceiptOrder() {
+    SourceRow order = builder.buildRow(1L, "order-1");
+    SourceRow item = builder.buildRow(7L, 1L);
+    URI strayA = URI.create("https://micro.crums.io/bikeshop/stray-a");
+    URI strayB = URI.create("https://micro.crums.io/bikeshop/stray-b");
+
+    ReceiptShape shape = new ReceiptShape(
+        List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new RowNoRef(ORDERS))));
+    // strayB listed before strayA in the receipt -- confirms uncoveredChains()
+    // follows receipt.chains()'s own order, not any chain-URI ordering.
+    Receipt receipt = new Receipt(List.of(
+        chainOf(ORDERS, order), chainOf(strayB, builder.buildRow(2L, "b")),
+        chainOf(ITEMS, item), chainOf(strayA, builder.buildRow(3L, "a"))));
+
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
+    assertEquals(List.of(strayB, strayA), v.uncoveredChains());
+  }
+
+  @Test
+  public void testUncoveredChains_emptyOnHappyPath() {
+    SourceRow order = builder.buildRow(1L, "order-1");
+    SourceRow item = builder.buildRow(7L, 1L);
+
+    ReceiptShape shape = new ReceiptShape(
+        List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new RowNoRef(ORDERS))));
+    Receipt receipt = new Receipt(List.of(chainOf(ORDERS, order), chainOf(ITEMS, item)));
+
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
+    assertTrue(v.isValid());
+    assertEquals(List.of(), v.uncoveredChains());
+  }
+
+  @Test
+  public void testUncoveredChains_emptyDespiteOrdinaryRelationViolation() {
+    // unmatchedRowNos() is non-empty here (a value mismatch, not an
+    // uncovered chain), which skips uncoveredChains()'s early-return --
+    // confirms the loop itself, not just the empty-shortcut, gets this
+    // case right: every chain here is covered, so still nothing to report.
+    SourceRow order = builder.buildRow(1L, "order-1");
+    SourceRow item = builder.buildRow(7L, 5L); // wrong -- should be 1
+
+    ReceiptShape shape = new ReceiptShape(
+        List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new RowNoRef(ORDERS))));
+    Receipt receipt = new Receipt(List.of(chainOf(ORDERS, order), chainOf(ITEMS, item)));
+
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
+    assertFalse(v.isValid());
+    assertEquals(List.of(), v.uncoveredChains());
+  }
+
 
   // -- redaction hardening (CellRef, so both sides can actually be redacted) ------
 
@@ -209,6 +277,69 @@ public class ShapeVerificationTest {
     ReceiptShape shape = new ReceiptShape(
         List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new CellRef(ORDERS, 1))));
     Receipt receipt = new Receipt(List.of(chainOf(ORDERS, order), chainOf(ITEMS, item)));
+
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
+    assertTrue(v.isValid());
+  }
+
+
+  // -- arg chain with more than one row (EXISTS match, not "exactly one") ----
+
+  @Test
+  public void testMultiRowArgChain_rowNoRef_matchesWhicheverRowAgrees() {
+    // A "colors" catalog revealing more than one color (because more than
+    // one is actually used across the order) -- BindOp doesn't distinguish
+    // a one-to-one join from a many-to-one one, so each item just needs to
+    // match SOME row of colors, not "the" single row.
+    URI colors = URI.create("https://micro.crums.io/bikeshop/colors");
+    SourceRow red = builder.buildRow(5L, "red");
+    SourceRow blue = builder.buildRow(9L, "blue");
+    SourceRow itemRed = builder.buildRow(7L, 5L);   // color_id -> red's row no.
+    SourceRow itemBlue = builder.buildRow(8L, 9L);  // color_id -> blue's row no.
+
+    // colors is a primary chain (referenced via arg, no relation of its
+    // own) -- rows=0 (unbounded) lets it reveal more than one row.
+    ReceiptShape shape = new ReceiptShape(
+        List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new RowNoRef(colors))),
+        Map.of(colors, 0));
+    Receipt receipt = new Receipt(List.of(
+        chainOf(colors, red, blue), chainOf(ITEMS, itemRed, itemBlue)));
+
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
+    assertTrue(v.isValid());
+  }
+
+  @Test
+  public void testMultiRowArgChain_rowNoRef_unmatchedRowIsViolation() {
+    URI colors = URI.create("https://micro.crums.io/bikeshop/colors");
+    SourceRow red = builder.buildRow(5L, "red");
+    SourceRow blue = builder.buildRow(9L, "blue");
+    SourceRow itemBad = builder.buildRow(7L, 999L); // matches neither
+
+    ReceiptShape shape = new ReceiptShape(
+        List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new RowNoRef(colors))),
+        Map.of(colors, 0));
+    Receipt receipt = new Receipt(List.of(
+        chainOf(colors, red, blue), chainOf(ITEMS, itemBad)));
+
+    ShapeVerification v = ShapeVerification.verify(receipt, shape);
+    assertFalse(v.isValid());
+    assertEquals(List.of(7L), v.unmatchedRowNos().get(ITEMS));
+  }
+
+  @Test
+  public void testMultiRowArgChain_cellRef_matchesWhicheverRowAgrees() {
+    URI colors = URI.create("https://micro.crums.io/bikeshop/colors");
+    SourceRow red = builder.buildRow(5L, "red", "#FF0000");
+    SourceRow blue = builder.buildRow(9L, "blue", "#0000FF");
+    SourceRow itemRed = builder.buildRow(7L, "#FF0000");
+    SourceRow itemBlue = builder.buildRow(8L, "#0000FF");
+
+    ReceiptShape shape = new ReceiptShape(
+        List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new CellRef(colors, 1))),
+        Map.of(colors, 0));
+    Receipt receipt = new Receipt(List.of(
+        chainOf(colors, red, blue), chainOf(ITEMS, itemRed, itemBlue)));
 
     ShapeVerification v = ShapeVerification.verify(receipt, shape);
     assertTrue(v.isValid());
@@ -288,5 +419,116 @@ public class ShapeVerificationTest {
 
     ShapeVerification v = ShapeVerification.verify(receipt, shape);
     assertFalse(v.isValid());
+  }
+
+
+  // -- validateWellFormed ------------------------------------------------------
+
+  @Test
+  public void testWellFormed_syntheticButConsistentData_passes() {
+    // Row numbers need not correspond to any real skipledger -- only that
+    // the test receipt is internally consistent, same as verify() itself
+    // would require for an ordinary (non-EQ_C) relation.
+    SourceRow order = builder.buildRow(999999L, "order-1"); // synthetic row no.
+    SourceRow item = builder.buildRow(7L, 999999L); // matches order's row no.
+
+    ReceiptShape shape = new ReceiptShape(
+        List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new RowNoRef(ORDERS))));
+    Receipt receipt = new Receipt(List.of(chainOf(ORDERS, order), chainOf(ITEMS, item)));
+
+    assertDoesNotThrow(() -> ShapeVerification.validateWellFormed(receipt, shape));
+  }
+
+  @Test
+  public void testWellFormed_mismatchedOrdinaryValue_throws() {
+    // Unlike EQ_C, an ordinary relation's value match is NOT given a pass
+    // -- well-formed is verify() in every respect except EQ_C's anchoring.
+    SourceRow order = builder.buildRow(1L, "order-1");
+    SourceRow item = builder.buildRow(7L, 999L); // does not match order's row no.
+
+    ReceiptShape shape = new ReceiptShape(
+        List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new RowNoRef(ORDERS))));
+    Receipt receipt = new Receipt(List.of(chainOf(ORDERS, order), chainOf(ITEMS, item)));
+
+    assertThrows(IllegalArgumentException.class,
+        () -> ShapeVerification.validateWellFormed(receipt, shape));
+  }
+
+  @Test
+  public void testWellFormed_eqC_unanchoredAndSyntheticRowNo_passes() {
+    // The motivating case: an entirely synthetic, unanchored test receipt
+    // (no Path at all, a made-up row number, an arbitrary subject hash
+    // value that doesn't need to match anything real) -- verify() would
+    // reject this outright, since EQ_C can never resolve without a real
+    // commitment path. Well-formed only requires the EQ_C arg to be a
+    // RowNoRef naming a chain with at least one row.
+    SourceRow order = builder.buildRow(999999L, "order-1"); // synthetic row no.
+    ChainReceipt orders = chainOf(ORDERS, order); // unanchored
+    SourceRow item = builder.buildRow(7L, new byte[32]); // arbitrary HASH-shaped bytes
+
+    ReceiptShape shape = new ReceiptShape(
+        List.of(new RowRelation(ITEMS, 0, BindOp.EQ_C, new RowNoRef(ORDERS))));
+    Receipt receipt = new Receipt(List.of(orders, chainOf(ITEMS, item)));
+
+    assertDoesNotThrow(() -> ShapeVerification.validateWellFormed(receipt, shape));
+    // confirm verify() itself WOULD reject this, for contrast
+    assertFalse(ShapeVerification.verify(receipt, shape).isValid());
+  }
+
+  @Test
+  public void testWellFormed_missingPrimaryChain_throws() {
+    ReceiptShape shape = new ReceiptShape(
+        List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new RowNoRef(ORDERS))));
+    Receipt receipt = new Receipt(List.of(chainOf(ITEMS, builder.buildRow(7L, 1L))));
+
+    assertThrows(IllegalArgumentException.class,
+        () -> ShapeVerification.validateWellFormed(receipt, shape));
+  }
+
+  @Test
+  public void testWellFormed_wrongPrimaryRowCount_throws() {
+    ReceiptShape shape = new ReceiptShape(
+        List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new RowNoRef(ORDERS))));
+    // shape defaults ORDERS to exactly 1 row; receipt supplies 2
+    Receipt receipt = new Receipt(List.of(
+        chainOf(ORDERS, builder.buildRow(1L, "order-1"), builder.buildRow(2L, "order-2")),
+        chainOf(ITEMS, builder.buildRow(7L, 1L))));
+
+    assertThrows(IllegalArgumentException.class,
+        () -> ShapeVerification.validateWellFormed(receipt, shape));
+  }
+
+  @Test
+  public void testWellFormed_eqCWithCellRefArg_throws() {
+    // EQ_C's contract requires a RowNoRef, even under the EQ_C tolerance
+    // -- a CellRef has no defined meaning for it.
+    SourceRow order = builder.buildRow(1L, "order-1", 42L);
+    SourceRow item = builder.buildRow(7L, new byte[32]);
+
+    ReceiptShape shape = new ReceiptShape(
+        List.of(new RowRelation(ITEMS, 0, BindOp.EQ_C, new CellRef(ORDERS, 1))));
+    Receipt receipt = new Receipt(List.of(chainOf(ORDERS, order), chainOf(ITEMS, item)));
+
+    assertThrows(IllegalArgumentException.class,
+        () -> ShapeVerification.validateWellFormed(receipt, shape));
+  }
+
+  @Test
+  public void testWellFormed_multiRowArgChain_consistentData_passes() {
+    // The EXISTS-match fix applies here too -- well-formed is verify()
+    // with one exception (EQ_C), not a separate algorithm.
+    URI colors = URI.create("https://micro.crums.io/bikeshop/colors");
+    SourceRow red = builder.buildRow(5L, "red");
+    SourceRow blue = builder.buildRow(9L, "blue");
+    SourceRow itemRed = builder.buildRow(7L, 5L);
+    SourceRow itemBlue = builder.buildRow(8L, 9L);
+
+    ReceiptShape shape = new ReceiptShape(
+        List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new RowNoRef(colors))),
+        Map.of(colors, 0));
+    Receipt receipt = new Receipt(List.of(
+        chainOf(colors, red, blue), chainOf(ITEMS, itemRed, itemBlue)));
+
+    assertDoesNotThrow(() -> ShapeVerification.validateWellFormed(receipt, shape));
   }
 }

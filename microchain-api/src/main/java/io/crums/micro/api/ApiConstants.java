@@ -68,20 +68,26 @@ public class ApiConstants {
   // a ChainReceipt's identifier need not be an http(s) URL.
   public static final String CHAIN_URI_KEY = "chain_uri";
 
-  // /{user}/_receipt_templates
-  public static final String TEMPLATE_NAME_KEY         = "name";
-  public static final String TEMPLATE_CONTENT_KEY      = "content";
+  // Named/versioned/immutable publish pattern -- shared by /{user}/_receipt_templates
+  // and /{user}/_receipt_shapes (the two currently use this identical shape).
+  public static final String NAME_KEY         = "name";
+  public static final String CONTENT_KEY      = "content";
+  public static final String VERSION_KEY      = "version";
+  public static final String CHAIN_ROW_KEY    = "chain_row_number";
+  public static final String PUBLISHED_AT_KEY = "published_at";
+  // publish request only, never returned: a Receipt the server must check
+  // the submitted content against (render it, for a template; validate
+  // well-formedness against it, for a shape) before accepting it
+  public static final String TEST_RECEIPT_KEY = "test_receipt";
+
+  // /{user}/_receipt_templates only -- the content-addressable store key;
+  // receipt shapes have no such store (their content lives directly in
+  // the row, so there's no separate hash to expose).
   public static final String TEMPLATE_CONTENT_HASH_KEY = "content_hash";
-  public static final String TEMPLATE_VERSION_KEY      = "version";
-  public static final String TEMPLATE_CHAIN_ROW_KEY    = "chain_row_number";
-  public static final String TEMPLATE_PUBLISHED_AT_KEY = "published_at";
-  // publish request only, never returned: a Receipt the server must
-  // successfully render against the submitted content before accepting it
-  public static final String TEMPLATE_TEST_RECEIPT_KEY = "test_receipt";
 
   // /_render_receipt request only: ad-hoc, unregistered template content
   // paired with the Receipt to render it against. Distinct from
-  // TEMPLATE_TEST_RECEIPT_KEY above (that one's specifically about gating a
+  // TEST_RECEIPT_KEY above (that one's specifically about gating a
   // *publish*); also distinct from /_verify and the per-template /render,
   // which take a bare Receipt as the whole request body with no wrapper key.
   public static final String RECEIPT_KEY = "receipt";

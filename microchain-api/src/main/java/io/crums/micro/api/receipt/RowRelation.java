@@ -4,7 +4,6 @@
 package io.crums.micro.api.receipt;
 
 import static io.crums.micro.api.ApiConstants.*;
-import static io.crums.sldg.src.SharedConstants.DIGEST;
 import static io.crums.sldg.src.SharedConstants.HASH_WIDTH;
 
 import java.net.URI;
@@ -15,15 +14,17 @@ import java.util.Objects;
 
 import io.crums.sldg.src.Cell;
 import io.crums.sldg.src.DataType;
+import io.crums.sldg.src.SourceRow;
 import io.crums.util.json.JsonEntityParser;
 import io.crums.util.json.JsonParsingException;
 import io.crums.util.json.JsonUtils;
 import io.crums.util.json.simple.JSONObject;
 
 /**
- * One relationship predicate within a {@link ReceiptShape}. Declares that
- * the single row already resolved for the chain identified by {@link
- * #chainUri()} has, at {@link #cellIndex()}, a value that compares (via
+ * One relationship predicate within a {@link ReceiptShape}. Declares
+ * that the single row already resolved for the chain identified by
+ * {@link #chainUri()} -- at {@link #cellIndex()}, or that row's own row
+ * number when {@link #byRowNo()} -- has a value that compares (via
  * {@link #op()}) to the value {@link #arg()} derives from another
  * chain's revealed row.
  *
@@ -56,12 +57,12 @@ public final class RowRelation {
    *                   constrains -- matched against a {@code Receipt}'s
    *                   {@code chains()} by {@link ChainReceipt#chainUri()}
    * @param cellIndex index into that entry's single resolved row's
-   *                  {@code cells()}
+   *                  {@code cells()}; -1 means the row's row-no.
    */
   public RowRelation(URI chainUri, int cellIndex, BindOp op, ArgRef arg) {
     Objects.requireNonNull(chainUri, "chainUri");
-    if (cellIndex < 0)
-      throw new IllegalArgumentException("negative cellIndex: " + cellIndex);
+    if (cellIndex < -1)
+      throw new IllegalArgumentException("cellIndex: " + cellIndex);
     Objects.requireNonNull(op, "op");
     Objects.requireNonNull(arg, "arg");
     this.chainUri = chainUri;
@@ -76,7 +77,19 @@ public final class RowRelation {
    * @see #refChainUris()
    */
   public URI chainUri()  { return chainUri; }
+
+  /** Index into the resolved row's {@code cells()}, or {@code -1} -- see {@link #byRowNo()}. */
   public int cellIndex() { return cellIndex; }
+
+  /** {@code true} iff this relation compares against the chain's own row number, not one of its cells. */
+  public boolean byRowNo() {
+    return cellIndex == -1;
+  }
+
+  /** {@code true} iff this relation compares against one of the chain's cells, not its row number. */
+  public boolean byCellIndex() {
+    return cellIndex >= 0;
+  }
   public BindOp op()     { return op; }
   public ArgRef arg()    { return arg; }
 
@@ -115,11 +128,28 @@ public final class RowRelation {
 
 
   /**
-   * The RHS of a {@linkplain BindOp#eval(Cell, CellOrRowNo) bind op}, sourced
-   * from a resolved {@link RowRelation#arg()} value. Either an actual cell, or
-   * a literal row number wrapped as one.
-   * 
+   * A ledger cell or row no. Instances are used as both left- and
+   * right-hand args when evaluating a {@link BindOp} between rows from
+   * different ledgers -- unifying a ledger's row number with its other
+   * columns (cells) under one comparable type.
+   *
+   * <h2>Why unify the two</h2>
+   * <p>
+   * Unlike a ledger's other columns, {@link SourceRow} treats a row's own
+   * number differently from its cells: a row's number is never a
+   * redactable property of the row, and the model allows a ledger's row
+   * number to be derived directly from an SQL table's primary key (or any
+   * monotonically ascending sequence -- gaps become <em>null</em> rows).
+   * When a row number is derived from a primary key this way, a
+   * primary-key/foreign-key relationship between two tables is really a
+   * row-number comparison, not a comparison against some displayed
+   * column -- see {@link RowRelation#byRowNo()}. {@code CellOrRowNo} is
+   * what lets {@link BindOp#eval(CellOrRowNo, CellOrRowNo)} compare
+   * either side uniformly, whichever form it turns out to be.
+   * </p>
+   *
    * @see #cell()
+   * @see BindOp#eval(CellOrRowNo, CellOrRowNo)
    */
   public final static class CellOrRowNo {
 
@@ -162,6 +192,35 @@ public final class RowRelation {
       var buffer = ByteBuffer.allocate(8).putLong(rowNo).flip();
       this.cell = new Cell.UnsaltedReveal(DataType.LONG, buffer);
       this.rowNo = rowNo;
+    }
+
+
+    /**
+     * Returns {@code true} iff the underlying cell is redacted. A
+     * row-number-wrapped instance (see {@link #isRowNo()}) is never
+     * redacted -- it's a synthetic, always-revealed cell, not a row's
+     * actual, possibly-redacted column value.
+     */
+    public boolean isRedacted() {
+      return cell.isRedacted();
+    }
+
+
+    /** Returns {@code cell().hasData()}. */
+    public boolean hasData() {
+      return cell.hasData();
+    }
+
+
+    /**
+     * Returns the data type. Row no.s are of type {@linkplain DataType#LONG}.
+     * Note, the return value is only meaningful if {@link #hasData()} returns
+     * {@code true}. (By convention, every redacted cell is a of type
+     * {@linkplain DataType#HASH}, but since redaction loses type information,
+     * the chosen return value is somewhat arbitrary.)
+     */
+    public DataType dataType() {
+      return cell.dataType();
     }
 
 
@@ -226,8 +285,8 @@ public final class RowRelation {
    * relation's chain} to a cell or row in another chain. 
    * This models foreign-key/primary-key relationships in SQL, but is more
    * flexible.
-   * 
-   * @see BindOp#eval(Cell, CellOrRowNo)
+   *
+   * @see BindOp#eval(CellOrRowNo, CellOrRowNo)
    */
   public enum BindOp {
     /**
@@ -263,27 +322,31 @@ public final class RowRelation {
     }
 
     /**
-     * Evaluates this operator between {@code left} and {@code
-     * cellOrRow}'s cell. A redacted or {@code NULL} cell on either side
-     * is hardened to {@code false} rather than merely "unresolved":
+     * Evaluates this operator between {@code left} and {@code right}.
+     * Either side may be an actual cell or a wrapped row number (see
+     * {@link RowRelation#byRowNo()}) -- compared uniformly, since {@link
+     * CellOrRowNo} doesn't distinguish the two beyond {@link
+     * CellOrRowNo#isRowNo()}. A redacted or {@code NULL} cell on either
+     * side is hardened to {@code false} rather than merely "unresolved":
      * treating redaction that way would let two otherwise-unrelated
      * receipts be stitched into a forged one, simply by redacting
      * whichever relationship cell would have disproved the join.
      */
-    public boolean eval(Cell left, CellOrRowNo cellOrRow) {
-      Cell right = cellOrRow.cell();
+    public boolean eval(CellOrRowNo left, CellOrRowNo right) {
       if (left.isRedacted() && right.isRedacted())
           return false;
       if (left.dataType().isNull() || right.dataType().isNull())
         return false;
       return switch (this) {
-      case EQ -> left.equalValue(right);
-      case EQ_H -> hashOfCell(left, right);
-      case EQ_C -> left.dataType().isHash() && left.equalValue(right);
-      default -> false;
+      case EQ -> equalValues(left, right);
+      case EQ_H -> hashOfCell(left.cell(), right.cell());
+      case EQ_C -> left.dataType().isHash() && equalValues(left, right);
       };
     }
 
+    private boolean equalValues(CellOrRowNo left, CellOrRowNo right) {
+      return left.cell().equalValue(right.cell());
+    }
     
     private boolean hashOfCell(Cell left, Cell right) {
       return
@@ -380,7 +443,7 @@ public final class RowRelation {
     @Override
     public JSONObject injectEntity(RowRelation rel, JSONObject jObj) {
       jObj.put(CHAIN_URI_KEY, rel.chainUri().toString());
-      jObj.put(CELL_INDEX_KEY, (long) rel.cellIndex());
+      jObj.put(CELL_INDEX_KEY, rel.cellIndex());
       jObj.put(OP_KEY, rel.op().symbol());
       jObj.put(ARG_KEY, injectArg(rel.arg(), new JSONObject()));
       return jObj;
@@ -389,7 +452,7 @@ public final class RowRelation {
     private JSONObject injectArg(ArgRef arg, JSONObject jObj) {
       jObj.put(CHAIN_URI_KEY, arg.chainUri().toString());
       if (arg instanceof CellRef c)
-        jObj.put(CELL_INDEX_KEY, (long) c.cellIndex());
+        jObj.put(CELL_INDEX_KEY, c.cellIndex());
       return jObj;
     }
 

@@ -108,9 +108,10 @@ public class ReceiptGenerator {
    * database connection: each chain's {@code chain_url} and {@code
    * by_no_query} are resolved the same local-config-first / server-
    * fallback way {@link #generate} itself resolves them (see {@link
-   * Main#resolveQueryConfig}), and {@code by_no_query}'s column list is
-   * read as text (see {@link ReceiptShapeGenerator#columnLabels(String)}),
-   * never via JDBC.
+   * Main#resolveQueryConfig}), and {@code by_no_query}'s column list and
+   * row-key column are both read as text (see {@link
+   * ReceiptShapeGenerator#columnLabels(String)}/{@link
+   * ReceiptShapeGenerator#rowKeyColumn(String)}), never via JDBC.
    *
    * @throws IllegalStateException if any chain's {@code chain_url} or
    *         sql-config can't be resolved, or its {@code by_no_query}
@@ -124,6 +125,7 @@ public class ReceiptGenerator {
     List<LedgerRowSelector> selectors = template.selectors();
     List<LedgerRowSelector> enriched = new ArrayList<>(selectors.size());
     Map<URI, List<String>> columnLabelByUri = new LinkedHashMap<>();
+    Map<URI, String> rowKeyColumnByUri = new LinkedHashMap<>();
 
     for (LedgerRowSelector sel : selectors) {
       String alias = sel.alias();
@@ -134,16 +136,17 @@ public class ReceiptGenerator {
       URI chainUri = URI.create(chainUrlStr);
 
       ResolvedQueryConfig rqc = resolveConfig(alias, chainCfg, chainUri);
+      String byNoQuery = rqc.sqlConfig().byNoQuery();
       try {
-        columnLabelByUri.put(
-            chainUri, ReceiptShapeGenerator.columnLabels(rqc.sqlConfig().byNoQuery()));
+        columnLabelByUri.put(chainUri, ReceiptShapeGenerator.columnLabels(byNoQuery));
       } catch (IllegalArgumentException e) {
         throw new IllegalStateException("'" + alias + "': " + e.getMessage(), e);
       }
+      ReceiptShapeGenerator.rowKeyColumn(byNoQuery).ifPresent(col -> rowKeyColumnByUri.put(chainUri, col));
       enriched.add(sel.withChainUri(chainUri));
     }
 
-    return ReceiptShapeGenerator.from(enriched, columnLabelByUri);
+    return ReceiptShapeGenerator.from(enriched, columnLabelByUri, rowKeyColumnByUri);
   }
 
   private ChainReceipt toChainReceipt(String alias, Resolved resolved) {

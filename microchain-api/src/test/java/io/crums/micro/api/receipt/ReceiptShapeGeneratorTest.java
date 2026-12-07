@@ -17,9 +17,10 @@ import io.crums.micro.api.receipt.RowRelation.CellRef;
 import io.crums.micro.api.receipt.RowRelation.RowNoRef;
 
 /**
- * Tests {@link ReceiptShapeGenerator#from(List, Map)} (what translates and
- * what's rejected) and {@link ReceiptShapeGenerator#columnLabels(String)}
- * (the connection-free {@code SELECT} column-list parser it relies on).
+ * Tests {@link ReceiptShapeGenerator#from(List, Map, Map)} (what translates
+ * and what's rejected), {@link ReceiptShapeGenerator#columnLabels(String)},
+ * and {@link ReceiptShapeGenerator#rowKeyColumn(String)} (the connection-free
+ * parsers it relies on).
  */
 public class ReceiptShapeGeneratorTest {
 
@@ -34,6 +35,11 @@ public class ReceiptShapeGeneratorTest {
 
   private LedgerRowSelector selector(String alias, URI chainUri, String where, String arg) {
     return new LedgerRowSelector(alias, Optional.of(where), List.of(arg)).withChainUri(chainUri);
+  }
+
+  /** @see ReceiptShapeGenerator#from(List, Map, Map) */
+  private ReceiptShape from(List<LedgerRowSelector> selectors, Map<URI, List<String>> columnLabelByUri) {
+    return ReceiptShapeGenerator.from(selectors, columnLabelByUri, Map.of());
   }
 
 
@@ -51,7 +57,7 @@ public class ReceiptShapeGeneratorTest {
         ITEMS, List.of("item_id", "order_id", "qty"),
         CUSTOMERS, List.of("customer_id", "name", "email"));
 
-    ReceiptShape shape = ReceiptShapeGenerator.from(selectors, columnLabelByUri);
+    ReceiptShape shape = from(selectors, columnLabelByUri);
 
     assertEquals(1, shape.primaryChains().size());
     assertEquals(ORDERS, shape.primaryChains().get(0).chainUri());
@@ -86,7 +92,7 @@ public class ReceiptShapeGeneratorTest {
         ITEMS, List.of("item_id", "order_id"),
         SHIPMENTS, List.of("order_id", "carrier"));
 
-    ReceiptShape shape = ReceiptShapeGenerator.from(selectors, columnLabelByUri);
+    ReceiptShape shape = from(selectors, columnLabelByUri);
 
     RowRelation shipRel = relationFor(shape, SHIPMENTS);
     assertEquals(0, shipRel.cellIndex());
@@ -107,14 +113,12 @@ public class ReceiptShapeGeneratorTest {
   @Test
   public void testOnlyDriver_throws() {
     List<LedgerRowSelector> selectors = List.of(driver("orders", ORDERS));
-    assertThrows(IllegalArgumentException.class,
-        () -> ReceiptShapeGenerator.from(selectors, Map.of()));
+    assertThrows(IllegalArgumentException.class, () -> from(selectors, Map.of()));
   }
 
   @Test
   public void testEmptySelectors_throws() {
-    assertThrows(IllegalArgumentException.class,
-        () -> ReceiptShapeGenerator.from(List.of(), Map.of()));
+    assertThrows(IllegalArgumentException.class, () -> from(List.of(), Map.of()));
   }
 
 
@@ -126,7 +130,7 @@ public class ReceiptShapeGeneratorTest {
         new LedgerRowSelector("orders", Optional.empty(), List.of()), // never resolved
         selector("order_items", ITEMS, "order_id = ?", "ROW_NO(:orders)"));
     assertThrows(IllegalArgumentException.class,
-        () -> ReceiptShapeGenerator.from(selectors, Map.of(ITEMS, List.of("order_id"))));
+        () -> from(selectors, Map.of(ITEMS, List.of("order_id"))));
   }
 
 
@@ -139,7 +143,7 @@ public class ReceiptShapeGeneratorTest {
         new LedgerRowSelector("order_items", Optional.of("order_id = ? AND warehouse_id = ?"),
             List.of("ROW_NO(:orders)", "ROW_NO(:orders)")).withChainUri(ITEMS));
     assertThrows(IllegalArgumentException.class,
-        () -> ReceiptShapeGenerator.from(selectors, Map.of(ITEMS, List.of("order_id"))));
+        () -> from(selectors, Map.of(ITEMS, List.of("order_id"))));
   }
 
   @Test
@@ -148,7 +152,7 @@ public class ReceiptShapeGeneratorTest {
         driver("orders", ORDERS),
         selector("order_items", ITEMS, "order_id > ?", "ROW_NO(:orders)"));
     assertThrows(IllegalArgumentException.class,
-        () -> ReceiptShapeGenerator.from(selectors, Map.of(ITEMS, List.of("order_id"))));
+        () -> from(selectors, Map.of(ITEMS, List.of("order_id"))));
   }
 
   @Test
@@ -156,8 +160,7 @@ public class ReceiptShapeGeneratorTest {
     List<LedgerRowSelector> selectors = List.of(
         driver("orders", ORDERS),
         selector("order_items", ITEMS, "t.order_id = ?", "ROW_NO(:orders)"));
-    ReceiptShape shape = ReceiptShapeGenerator.from(
-        selectors, Map.of(ITEMS, List.of("order_id")));
+    ReceiptShape shape = from(selectors, Map.of(ITEMS, List.of("order_id")));
     assertEquals(0, relationFor(shape, ITEMS).cellIndex());
   }
 
@@ -170,7 +173,7 @@ public class ReceiptShapeGeneratorTest {
         driver("orders", ORDERS),
         selector("order_items", ITEMS, "order_id = ?", "ROW_NO(:nonexistent)"));
     assertThrows(IllegalArgumentException.class,
-        () -> ReceiptShapeGenerator.from(selectors, Map.of(ITEMS, List.of("order_id"))));
+        () -> from(selectors, Map.of(ITEMS, List.of("order_id"))));
   }
 
   @Test
@@ -179,7 +182,7 @@ public class ReceiptShapeGeneratorTest {
         driver("orders", ORDERS),
         selector("order_items", ITEMS, "order_id = ?", "SOMETHING_ELSE(:orders)"));
     assertThrows(IllegalArgumentException.class,
-        () -> ReceiptShapeGenerator.from(selectors, Map.of(ITEMS, List.of("order_id"))));
+        () -> from(selectors, Map.of(ITEMS, List.of("order_id"))));
   }
 
   @Test
@@ -188,8 +191,7 @@ public class ReceiptShapeGeneratorTest {
         driver("orders", ORDERS),
         selector("order_items", ITEMS, "order_id = ?", "ROW_NO(:orders)"));
     // ITEMS has no entry in columnLabelByUri
-    assertThrows(IllegalArgumentException.class,
-        () -> ReceiptShapeGenerator.from(selectors, Map.of()));
+    assertThrows(IllegalArgumentException.class, () -> from(selectors, Map.of()));
   }
 
   @Test
@@ -198,8 +200,81 @@ public class ReceiptShapeGeneratorTest {
         driver("orders", ORDERS),
         selector("order_items", ITEMS, "nonexistent_col = ?", "ROW_NO(:orders)"));
     assertThrows(IllegalArgumentException.class,
-        () -> ReceiptShapeGenerator.from(
-            selectors, Map.of(ITEMS, List.of("item_id", "order_id"))));
+        () -> from(selectors, Map.of(ITEMS, List.of("item_id", "order_id"))));
+  }
+
+
+  // -- the row-key-column fallback: a where-column that's really a ROW_NO key --
+
+  @Test
+  public void testWhereColumnIsOwnRowKey_producesByRowNoRelation() {
+    // bikeshop_customers' by_no_query binds its row number directly off
+    // customer_id -- never exposed as a displayed column -- exactly the
+    // real-world bug this fallback fixes.
+    List<LedgerRowSelector> selectors = List.of(
+        driver("orders", ORDERS),
+        selector("customers", CUSTOMERS, "customer_id = ?", ":orders.customer_id"));
+
+    Map<URI, List<String>> columnLabelByUri = Map.of(
+        ORDERS, List.of("order_id", "customer_id", "total"),
+        CUSTOMERS, List.of("first_name", "last_name", "email")); // no customer_id here
+
+    ReceiptShape shape = ReceiptShapeGenerator.from(
+        selectors, columnLabelByUri, Map.of(CUSTOMERS, "customer_id"));
+
+    // customers stays the subject (cellIndex -1, byRowNo) -- nothing about
+    // which chain is primary changes: orders is still the sole primary.
+    assertEquals(1, shape.relations().size());
+    RowRelation rel = shape.relations().get(0);
+    assertEquals(CUSTOMERS, rel.chainUri());
+    assertTrue(rel.byRowNo());
+    assertEquals(-1, rel.cellIndex());
+    assertEquals(BindOp.EQ, rel.op());
+    assertInstanceOf(CellRef.class, rel.arg());
+    assertEquals(ORDERS, rel.arg().chainUri());
+    assertEquals(1, ((CellRef) rel.arg()).cellIndex()); // customer_id is index 1 in orders
+
+    assertEquals(1, shape.primaryChains().size());
+    assertEquals(ORDERS, shape.primaryChains().get(0).chainUri());
+    assertEquals(1, shape.primaryChains().get(0).rows());
+  }
+
+  @Test
+  public void testWhereColumnMatchesNeitherDisplayedNorRowKey_originalErrorStillThrows() {
+    // No rowKeyColumnByUri entry at all for CUSTOMERS -- same original
+    // "column not found" failure as before this fallback existed.
+    List<LedgerRowSelector> selectors = List.of(
+        driver("orders", ORDERS),
+        selector("customers", CUSTOMERS, "customer_id = ?", ":orders.customer_id"));
+
+    Map<URI, List<String>> columnLabelByUri = Map.of(
+        ORDERS, List.of("order_id", "customer_id"),
+        CUSTOMERS, List.of("first_name", "last_name", "email"));
+
+    assertThrows(IllegalArgumentException.class,
+        () -> ReceiptShapeGenerator.from(selectors, columnLabelByUri, Map.of()));
+  }
+
+  @Test
+  public void testWhereColumnIsOwnRowKey_rowNoArgStillWorks() {
+    // The fallback doesn't care what form args[0] takes -- toArgRef is
+    // unchanged, only cellIndex becomes -1 on this selector's own relation.
+    List<LedgerRowSelector> selectors = List.of(
+        driver("orders", ORDERS),
+        selector("customers", CUSTOMERS, "customer_id = ?", "ROW_NO(:orders)"));
+
+    Map<URI, List<String>> columnLabelByUri = Map.of(
+        ORDERS, List.of("order_id"),
+        CUSTOMERS, List.of("first_name", "last_name", "email"));
+
+    ReceiptShape shape = ReceiptShapeGenerator.from(
+        selectors, columnLabelByUri, Map.of(CUSTOMERS, "customer_id"));
+
+    RowRelation rel = shape.relations().get(0);
+    assertEquals(CUSTOMERS, rel.chainUri());
+    assertTrue(rel.byRowNo());
+    assertInstanceOf(RowNoRef.class, rel.arg());
+    assertEquals(ORDERS, rel.arg().chainUri());
   }
 
 
@@ -245,5 +320,46 @@ public class ReceiptShapeGeneratorTest {
   public void testColumnLabels_functionCall_throws() {
     assertThrows(IllegalArgumentException.class,
         () -> ReceiptShapeGenerator.columnLabels("SELECT UPPER(a) FROM t WHERE row_no = ?"));
+  }
+
+
+  // -- rowKeyColumn(String): connection-free by_no_query row-key parsing -------
+
+  @Test
+  public void testRowKeyColumn_plainEquality() {
+    assertEquals(Optional.of("customer_id"), ReceiptShapeGenerator.rowKeyColumn(
+        "SELECT first_name, last_name, email FROM customers WHERE customer_id = ?"));
+  }
+
+  @Test
+  public void testRowKeyColumn_tableQualified_qualifierStripped() {
+    assertEquals(Optional.of("customer_id"), ReceiptShapeGenerator.rowKeyColumn(
+        "SELECT first_name FROM customers c WHERE c.customer_id = ?"));
+  }
+
+  @Test
+  public void testRowKeyColumn_noWhereClause_empty() {
+    assertEquals(Optional.empty(), ReceiptShapeGenerator.rowKeyColumn(
+        "SELECT first_name FROM customers"));
+  }
+
+  @Test
+  public void testRowKeyColumn_compoundWhere_empty() {
+    assertEquals(Optional.empty(), ReceiptShapeGenerator.rowKeyColumn(
+        "SELECT first_name FROM customers WHERE customer_id = ? AND active = 1"));
+  }
+
+  @Test
+  public void testRowKeyColumn_anyParenthesis_empty() {
+    // Subquery/window-function -- deliberately not trusted to guess which
+    // WHERE is the real, outermost one; see the class javadoc.
+    assertEquals(Optional.empty(), ReceiptShapeGenerator.rowKeyColumn(
+        "SELECT a FROM (SELECT ROW_NUMBER() OVER (ORDER BY created_at) AS rn, a FROM t) WHERE rn = ?"));
+  }
+
+  @Test
+  public void testRowKeyColumn_nonEqualityOperator_empty() {
+    assertEquals(Optional.empty(), ReceiptShapeGenerator.rowKeyColumn(
+        "SELECT a FROM t WHERE id > ?"));
   }
 }
