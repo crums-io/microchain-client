@@ -15,9 +15,7 @@ import io.crums.util.json.JsonUtils;
 import io.crums.util.json.simple.JSONObject;
 
 /**
- * One or more related ledger source-rows, grouped by chain -- the data
- * backing a tamper-evident "receipt" (see the project README's "Tamper-
- * evident receipts" section).
+ * One or more related ledger source-rows, grouped by chain.
  *
  * <p>A fresh receipt is <em>unanchored</em>: every {@link ChainReceipt} entry's
  * {@link ChainReceipt#state()} is empty. Attaching a commitment path per
@@ -38,7 +36,7 @@ import io.crums.util.json.simple.JSONObject;
  */
 public class Receipt {
 
-  public static final Parser PARSER = new Parser();
+  public final static Parser PARSER = new Parser();
 
   private final List<ChainReceipt> chains;
   private final Optional<ReceiptShape> shape;
@@ -79,9 +77,11 @@ public class Receipt {
     return shape;
   }
 
-  /** Per {@link List#equals(Object)}: order-sensitive -- two receipts holding the same
+  /**
+   * Per {@link List#equals(Object)}. Note order-sensitivity: two receipts holding the same
    *  {@link ChainReceipt} entries (and the same {@link #shape()}) in a different order
-   *  are not equal. */
+   *  are not equal.
+   */
   @Override
   public boolean equals(Object o) {
     if (this == o)
@@ -100,7 +100,11 @@ public class Receipt {
 
   // -- JSON parser -----------------------------------------------------------
 
-  /** JSON {@link Receipt} parser. */
+  /**
+   * {@code Receipt} JSON parser. Stateless.
+   *
+   * @see Receipt#PARSER
+   */
   public static class Parser implements JsonEntityParser<Receipt> {
 
     @Override

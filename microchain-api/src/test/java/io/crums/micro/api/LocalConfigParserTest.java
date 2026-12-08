@@ -35,7 +35,7 @@ import io.crums.util.json.simple.JSONObject;
  */
 public class LocalConfigParserTest extends IoTestCase {
 
-  private static final LocalConfig.Parser PARSER = LocalConfig.PARSER;
+  private final static LocalConfig.Parser PARSER = LocalConfig.PARSER;
 
 
   // -- helpers ---------------------------------------------------------------

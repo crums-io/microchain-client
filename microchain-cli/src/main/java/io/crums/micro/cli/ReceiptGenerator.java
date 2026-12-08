@@ -46,8 +46,8 @@ import io.crums.sldg.src.SourceRow;
  */
 public class ReceiptGenerator {
 
-  private static final Pattern ROW_NO_PATTERN = Pattern.compile("^ROW_NO\\(:([\\w-]+)\\)$");
-  private static final Pattern COLUMN_PATTERN  = Pattern.compile("^:([\\w-]+)\\.(.+)$");
+  private final static Pattern ROW_NO_PATTERN = Pattern.compile("^ROW_NO\\(:([\\w-]+)\\)$");
+  private final static Pattern COLUMN_PATTERN  = Pattern.compile("^:([\\w-]+)\\.(.+)$");
 
   private final LocalConfig localConfig;
   private final String token;

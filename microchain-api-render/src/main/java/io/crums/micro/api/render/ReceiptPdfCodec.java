@@ -52,7 +52,7 @@ import io.crums.micro.api.receipt.Receipt;
  */
 public final class ReceiptPdfCodec implements ReceiptCodec {
 
-  public static final ReceiptPdfCodec CODEC = new ReceiptPdfCodec();
+  public final static ReceiptPdfCodec CODEC = new ReceiptPdfCodec();
 
   /**
    * The Info dictionary's own standard entries -- never ours, must be
@@ -63,7 +63,7 @@ public final class ReceiptPdfCodec implements ReceiptCodec {
    * own {@code Producer}/{@code CreationDate} (as most do) would silently
    * leak into {@link #extract}'s {@code metaInfo}.
    */
-  private static final Set<String> STANDARD_INFO_KEYS = Set.of(
+  private final static Set<String> STANDARD_INFO_KEYS = Set.of(
       "Title", "Author", "Subject", "Keywords", "Creator", "Producer",
       "CreationDate", "ModDate", "Trapped");
 

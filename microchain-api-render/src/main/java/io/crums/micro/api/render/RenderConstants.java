@@ -20,31 +20,31 @@ public final class RenderConstants {
 
   // The embedded receipt data block -- see
   // ReceiptHtmlCodec#embed(String,ReceiptRenderData) / ReceiptPdfCodec#embedReceiptAttachment.
-  public static final String RECEIPT_SCRIPT_ID       = "crums-receipt";
-  public static final String RECEIPT_ATTACHMENT_NAME = "receipt.json";
+  public final static String RECEIPT_SCRIPT_ID       = "crums-receipt";
+  public final static String RECEIPT_ATTACHMENT_NAME = "receipt.json";
 
   // The embedded Qute template-source block -- optional; see
   // ReceiptHtmlCodec#embed(String,ReceiptRenderData) / ReceiptPdfCodec#embedTemplateAttachment.
-  public static final String TEMPLATE_SCRIPT_ID       = "crums-template";
-  public static final String TEMPLATE_ATTACHMENT_NAME = "template.txt";
+  public final static String TEMPLATE_SCRIPT_ID       = "crums-template";
+  public final static String TEMPLATE_ATTACHMENT_NAME = "template.txt";
 
   // The data-crums-kind attribute (HTML only) marking an embedded
   // <script>/<meta> element's semantic kind -- lets an extractor (see
   // ReceiptHtmlExtractor) tell these elements apart from anything a
   // template's own content happens to render, e.g. its own <meta
   // name="viewport"> in a real <head>.
-  public static final String KIND_ATTR     = "data-crums-kind";
-  public static final String KIND_RECEIPT  = "receipt";
-  public static final String KIND_TEMPLATE = "template";
-  public static final String KIND_REF      = "ref";
+  public final static String KIND_ATTR     = "data-crums-kind";
+  public final static String KIND_RECEIPT  = "receipt";
+  public final static String KIND_TEMPLATE = "template";
+  public final static String KIND_REF      = "ref";
 
   // crums:template-* reference tags identifying which published template
   // version produced a rendering -- see ReceiptRenderService (microchain-
   // webservices) for where these are actually populated.
-  public static final String TEMPLATE_OWNER_REF   = "crums:template-owner";
-  public static final String TEMPLATE_NAME_REF    = "crums:template-name";
-  public static final String TEMPLATE_VERSION_REF = "crums:template-version";
-  public static final String TEMPLATE_SRC_REF     = "crums:template-src";
+  public final static String TEMPLATE_OWNER_REF   = "crums:template-owner";
+  public final static String TEMPLATE_NAME_REF    = "crums:template-name";
+  public final static String TEMPLATE_VERSION_REF = "crums:template-version";
+  public final static String TEMPLATE_SRC_REF     = "crums:template-src";
 
   private RenderConstants() { }
 }

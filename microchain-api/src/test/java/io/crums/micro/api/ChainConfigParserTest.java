@@ -28,7 +28,7 @@ import io.crums.util.json.simple.JSONObject;
  */
 public class ChainConfigParserTest extends IoTestCase {
 
-  private static final LocalConfig.ChainConfig.Parser PARSER = LocalConfig.ChainConfig.PARSER;
+  private final static LocalConfig.ChainConfig.Parser PARSER = LocalConfig.ChainConfig.PARSER;
 
 
   // -- helpers ---------------------------------------------------------------

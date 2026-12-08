@@ -7,6 +7,7 @@ import static io.crums.micro.api.ApiConstants.*;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
 
@@ -36,29 +37,64 @@ import io.crums.util.json.simple.JSONObject;
  *     // read rows via ledger.getSourceRow(rowNumber)
  * }
  * }</pre>
- *
- * @param byNoQuery     parameterised SQL SELECT returning one row by its 1-based row number
- * @param rowCountQuery parameter-free SQL SELECT returning the current row count
- * @param dbConfig      optional JDBC connection parameters ({@link DbConfig})
- * @param timezone      optional IANA timezone for DATE/TIMESTAMP hashing
- * @param defaultLag    optional default number of trailing rows to withhold per commit
  */
-public record SqlConfig(
-    String             byNoQuery,
-    String             rowCountQuery,
-    Optional<DbConfig> dbConfig,
-    Optional<String>   timezone,
-    Optional<Long>     defaultLag) {
+public final class SqlConfig {
 
-  public static final Parser PARSER = new Parser();
+  public final static Parser PARSER = new Parser();
 
-  public SqlConfig {
+  private final String             byNoQuery;
+  private final String             rowCountQuery;
+  private final Optional<DbConfig> dbConfig;
+  private final Optional<String>   timezone;
+  private final Optional<Long>     defaultLag;
+
+  /**
+   * @param byNoQuery     parameterised SQL SELECT returning one row by its 1-based row number
+   * @param rowCountQuery parameter-free SQL SELECT returning the current row count
+   * @param dbConfig      optional JDBC connection parameters ({@link DbConfig})
+   * @param timezone      optional IANA timezone for DATE/TIMESTAMP hashing
+   * @param defaultLag    optional default number of trailing rows to withhold per commit
+   */
+  public SqlConfig(
+      String byNoQuery, String rowCountQuery, Optional<DbConfig> dbConfig,
+      Optional<String> timezone, Optional<Long> defaultLag) {
     byNoQuery = byNoQuery.strip();
     rowCountQuery = rowCountQuery.strip();
     if (byNoQuery.isEmpty())
       throw new IllegalArgumentException("byNoQuery is empty");
     if (rowCountQuery.isEmpty())
       throw new IllegalArgumentException("rowCountQuery is empty");
+    this.byNoQuery = byNoQuery;
+    this.rowCountQuery = rowCountQuery;
+    this.dbConfig = Objects.requireNonNull(dbConfig, "dbConfig");
+    this.timezone = Objects.requireNonNull(timezone, "timezone");
+    this.defaultLag = Objects.requireNonNull(defaultLag, "defaultLag");
+  }
+
+  public String byNoQuery()             { return byNoQuery; }
+  public String rowCountQuery()         { return rowCountQuery; }
+  public Optional<DbConfig> dbConfig()  { return dbConfig; }
+  public Optional<String> timezone()    { return timezone; }
+  public Optional<Long> defaultLag()    { return defaultLag; }
+
+  @Override
+  public boolean equals(Object o) {
+    if (o == this)
+      return true;
+    return o instanceof SqlConfig other &&
+        byNoQuery.equals(other.byNoQuery) && rowCountQuery.equals(other.rowCountQuery) &&
+        dbConfig.equals(other.dbConfig) && timezone.equals(other.timezone) &&
+        defaultLag.equals(other.defaultLag);
+  }
+
+  @Override
+  public int hashCode() {
+    int h = byNoQuery.hashCode();
+    h = 31 * h + rowCountQuery.hashCode();
+    h = 31 * h + dbConfig.hashCode();
+    h = 31 * h + timezone.hashCode();
+    h = 31 * h + defaultLag.hashCode();
+    return h;
   }
 
 
@@ -148,6 +184,10 @@ public record SqlConfig(
 
   // -- JSON parser -----------------------------------------------------------
 
+  /**
+   * {@code SqlConfig} JSON parser. Stateless.
+   * @see SqlConfig#PARSER
+   */
   public static class Parser implements JsonEntityParser<SqlConfig> {
 
     @Override

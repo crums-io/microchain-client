@@ -26,7 +26,7 @@ import io.crums.util.json.simple.JSONArray;
 import io.crums.util.json.simple.JSONObject;
 
 /**
- * Encodes the <em>shape</em> of a {@link Receipt}: a forest of
+ * Encodes the <em>shape</em> of a {@link Receipt}. This is a forest of
  * {@link RowRelation}s declaring how the chain entries of a {@code
  * Receipt} relate to one another. It is the public, publishable,
  * chain-URI-keyed counterpart to a {@link ReceiptGeneratorTemplate}'s
@@ -68,7 +68,7 @@ import io.crums.util.json.simple.JSONObject;
  */
 public final class ReceiptShape {
 
-  public static final Parser PARSER = new Parser();
+  public final static Parser PARSER = new Parser();
 
 
   private final List<RowRelation> relations;
@@ -235,9 +235,9 @@ public final class ReceiptShape {
    * ReceiptShape#primaryChains()}), and the number of rows a conformant
    * {@code Receipt} must contain for it.
    */
-  public static final class PrimaryChain {
+  public final static class PrimaryChain {
 
-    public static final Parser PARSER = new Parser();
+    public final static Parser PARSER = new Parser();
 
     private final URI chainUri;
     private final int rows;
@@ -304,7 +304,11 @@ public final class ReceiptShape {
 
     // -- JSON parser -----------------------------------------------------------
 
-    /** JSON {@link PrimaryChain} parser. */
+    /**
+     * {@code PrimaryChain} JSON parser. Stateless.
+     *
+     * @see PrimaryChain#PARSER
+     */
     public static class Parser implements JsonEntityParser<PrimaryChain> {
 
       @Override
@@ -340,7 +344,11 @@ public final class ReceiptShape {
   // primaryRows lookup map, not for the (never-serialized) discovered list
   // ReceiptShape#primaryChains() returns.
 
-  /** JSON {@link ReceiptShape} parser. */
+  /**
+   * {@code ReceiptShape} JSON parser. Stateless.
+   *
+   * @see ReceiptShape#PARSER
+   */
   public static class Parser implements JsonEntityParser<ReceiptShape> {
 
     @Override

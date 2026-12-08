@@ -73,18 +73,18 @@ public final class RenderingBuilder {
    * usage patterns are hard to predict. 
    * </p>
    */
-  public static final int DEFAULT_MAX_CHARS = 1_000_000;
+  public final static int DEFAULT_MAX_CHARS = 1_000_000;
 
   /** @see #putMeta */
-  public static final String META_KEY_PATTERN_STR = "[A-Za-z0-9][A-Za-z0-9:_.-]*";
+  public final static String META_KEY_PATTERN_STR = "[A-Za-z0-9][A-Za-z0-9:_.-]*";
   /** @see #putMeta */
-  public static final int MAX_META_KEY_LENGTH = 128;
+  public final static int MAX_META_KEY_LENGTH = 128;
   /** @see #putMeta */
-  public static final int MAX_META_VALUE_LENGTH = 4_000;
+  public final static int MAX_META_VALUE_LENGTH = 4_000;
 
-  private static final Pattern META_KEY_PATTERN = Pattern.compile(META_KEY_PATTERN_STR);
+  private final static Pattern META_KEY_PATTERN = Pattern.compile(META_KEY_PATTERN_STR);
 
-  private static final Set<String> RESERVED_REF_KEYS = Set.of(
+  private final static Set<String> RESERVED_REF_KEYS = Set.of(
       RenderConstants.TEMPLATE_OWNER_REF,
       RenderConstants.TEMPLATE_NAME_REF,
       RenderConstants.TEMPLATE_VERSION_REF,

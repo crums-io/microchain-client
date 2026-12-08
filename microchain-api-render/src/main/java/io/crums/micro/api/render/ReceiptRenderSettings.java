@@ -45,10 +45,10 @@ import io.crums.sldg.json.HashEncoding;
  */
 public final class ReceiptRenderSettings {
 
-  public static final String DEFAULT_REDACT_SYMBOL = "[redacted]";
-  public static final String DEFAULT_NULL_SYMBOL = "";
-  public static final HashEncoding DEFAULT_HASH_ENCODING = HashEncoding.HEX;
-  public static final int DATE_FORMAT_CAP = 1000;
+  public final static String DEFAULT_REDACT_SYMBOL = "[redacted]";
+  public final static String DEFAULT_NULL_SYMBOL = "";
+  public final static HashEncoding DEFAULT_HASH_ENCODING = HashEncoding.HEX;
+  public final static int DATE_FORMAT_CAP = 1000;
 
   private String redactSymbol = DEFAULT_REDACT_SYMBOL;
 

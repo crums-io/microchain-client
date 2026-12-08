@@ -57,7 +57,7 @@ public final class QutePreprocesser {
    * via public API once {@code addDefaultSectionHelpers()} is bypassed
    * below, so it's reproduced here instead.
    */
-  private static final String ITERATION_METADATA_PREFIX = "<alias_>";
+  private final static String ITERATION_METADATA_PREFIX = "<alias_>";
 
   private QutePreprocesser() {
   }
@@ -111,7 +111,7 @@ public final class QutePreprocesser {
 
 
   /** Calls {@code viewModel.checkBudget()} once per resolved template node. */
-  private static final class BudgetTraceListener implements TraceListener {
+  private final static class BudgetTraceListener implements TraceListener {
 
     private final ReceiptViewModel viewModel;
 

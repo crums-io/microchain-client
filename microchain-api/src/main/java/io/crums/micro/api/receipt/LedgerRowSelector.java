@@ -46,7 +46,7 @@ import io.crums.util.json.simple.JSONObject;
  */
 public final class LedgerRowSelector {
 
-  public static final Parser PARSER = new Parser();
+  public final static Parser PARSER = new Parser();
 
   private final String alias;
   private final Optional<String> where;
@@ -109,7 +109,11 @@ public final class LedgerRowSelector {
 
   // -- JSON parser -----------------------------------------------------------
 
-  /** JSON {@link LedgerRowSelector} parser. */
+  /**
+   * {@code LedgerRowSelector} JSON parser. Stateless.
+   *
+   * @see LedgerRowSelector#PARSER
+   */
   public static class Parser implements JsonEntityParser<LedgerRowSelector> {
 
     @Override

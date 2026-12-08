@@ -1081,7 +1081,7 @@ public class Main implements Runnable {
       }
     }
 
-    private static final DateTimeFormatter PRETTY_DATE_FORMAT =
+    private final static DateTimeFormatter PRETTY_DATE_FORMAT =
         DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private String formatCellValue(Object val, DataType type, String timezone) {

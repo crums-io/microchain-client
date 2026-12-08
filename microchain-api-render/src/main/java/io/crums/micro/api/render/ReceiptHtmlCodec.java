@@ -36,23 +36,23 @@ import io.crums.micro.api.receipt.Receipt;
  */
 public final class ReceiptHtmlCodec implements ReceiptCodec {
 
-  public static final ReceiptHtmlCodec CODEC = new ReceiptHtmlCodec();
+  public final static ReceiptHtmlCodec CODEC = new ReceiptHtmlCodec();
 
-  private static final Pattern HEAD_CLOSE = Pattern.compile("</head>", Pattern.CASE_INSENSITIVE);
-  private static final Pattern BODY_CLOSE = Pattern.compile("</body>", Pattern.CASE_INSENSITIVE);
+  private final static Pattern HEAD_CLOSE = Pattern.compile("</head>", Pattern.CASE_INSENSITIVE);
+  private final static Pattern BODY_CLOSE = Pattern.compile("</body>", Pattern.CASE_INSENSITIVE);
 
-  private static final Pattern RECEIPT_SCRIPT = Pattern.compile(
+  private final static Pattern RECEIPT_SCRIPT = Pattern.compile(
       "<script\\s+id=\"" + Pattern.quote(RenderConstants.RECEIPT_SCRIPT_ID) + "\"" +
       "\\s+type=\"application/json\"\\s+" + Pattern.quote(RenderConstants.KIND_ATTR) +
       "=\"" + Pattern.quote(RenderConstants.KIND_RECEIPT) + "\">(.*?)</script>",
       Pattern.DOTALL);
 
-  private static final Pattern META_REF = Pattern.compile(
+  private final static Pattern META_REF = Pattern.compile(
       "<meta\\s+name=\"([^\"]*)\"\\s+content=\"([^\"]*)\"\\s+" +
       Pattern.quote(RenderConstants.KIND_ATTR) + "=\"" + Pattern.quote(RenderConstants.KIND_REF) +
       "\"\\s*/>");
 
-  private static final Pattern TEMPLATE_SCRIPT = Pattern.compile(
+  private final static Pattern TEMPLATE_SCRIPT = Pattern.compile(
       "<script\\s+id=\"" + Pattern.quote(RenderConstants.TEMPLATE_SCRIPT_ID) + "\"" +
       "\\s+type=\"text/plain\"\\s+" + Pattern.quote(RenderConstants.KIND_ATTR) +
       "=\"" + Pattern.quote(RenderConstants.KIND_TEMPLATE) + "\">(.*?)</script>",

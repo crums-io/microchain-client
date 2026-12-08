@@ -16,6 +16,7 @@ import java.sql.SQLException;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.ServiceLoader;
@@ -34,34 +35,64 @@ import io.crums.util.json.simple.JSONObject;
  * carried independently -- in particular, a {@link LocalConfig.ChainConfig} may hold a
  * {@code DbConfig} before its SQL queries are known (the partial / dry-run
  * setup state).</p>
- *
- * @param jdbcUrl         optional JDBC connection URL
- * @param jdbcDriverClass optional fully-qualified JDBC driver class name;
- *                        used when the driver is already on the classpath
- * @param jdbcDriverJar   optional path to a JDBC driver JAR to load
- *                        dynamically; when present, takes priority over
- *                        {@link #jdbcDriverClass()}; relative paths are
- *                        resolved against the config file's directory at
- *                        connection time
- * @param jdbcProps       optional extra connection properties passed to the
- *                        driver (e.g. {@code user}, {@code password},
- *                        {@code ssl}); stored as an unmodifiable map
  */
-public record DbConfig(
-    Optional<String>      jdbcUrl,
-    Optional<String>      jdbcDriverClass,
-    Optional<Path>        jdbcDriverJar,
-    Map<String, String>   jdbcProps) {
-
-  public DbConfig {
-    jdbcProps = Collections.unmodifiableMap(jdbcProps);
-  }
+public final class DbConfig {
 
   /** Empty instance: no URL, driver class, driver JAR, or properties configured. */
-  public static final DbConfig EMPTY =
+  public final static DbConfig EMPTY =
       new DbConfig(Optional.empty(), Optional.empty(), Optional.empty(), Map.of());
 
-  public static final Parser PARSER = new Parser();
+  public final static Parser PARSER = new Parser();
+
+  private final Optional<String>    jdbcUrl;
+  private final Optional<String>    jdbcDriverClass;
+  private final Optional<Path>      jdbcDriverJar;
+  private final Map<String, String> jdbcProps;
+
+  /**
+   * @param jdbcUrl         optional JDBC connection URL
+   * @param jdbcDriverClass optional fully-qualified JDBC driver class name;
+   *                        used when the driver is already on the classpath
+   * @param jdbcDriverJar   optional path to a JDBC driver JAR to load
+   *                        dynamically; when present, takes priority over
+   *                        {@link #jdbcDriverClass()}; relative paths are
+   *                        resolved against the config file's directory at
+   *                        connection time
+   * @param jdbcProps       optional extra connection properties passed to the
+   *                        driver (e.g. {@code user}, {@code password},
+   *                        {@code ssl}); stored as an unmodifiable map
+   */
+  public DbConfig(
+      Optional<String> jdbcUrl, Optional<String> jdbcDriverClass,
+      Optional<Path> jdbcDriverJar, Map<String, String> jdbcProps) {
+    this.jdbcUrl = Objects.requireNonNull(jdbcUrl, "jdbcUrl");
+    this.jdbcDriverClass = Objects.requireNonNull(jdbcDriverClass, "jdbcDriverClass");
+    this.jdbcDriverJar = Objects.requireNonNull(jdbcDriverJar, "jdbcDriverJar");
+    this.jdbcProps = Collections.unmodifiableMap(new java.util.LinkedHashMap<>(jdbcProps));
+  }
+
+  public Optional<String>    jdbcUrl()         { return jdbcUrl; }
+  public Optional<String>    jdbcDriverClass() { return jdbcDriverClass; }
+  public Optional<Path>      jdbcDriverJar()   { return jdbcDriverJar; }
+  public Map<String, String> jdbcProps()       { return jdbcProps; }
+
+  @Override
+  public boolean equals(Object o) {
+    if (o == this)
+      return true;
+    return o instanceof DbConfig other &&
+        jdbcUrl.equals(other.jdbcUrl) && jdbcDriverClass.equals(other.jdbcDriverClass) &&
+        jdbcDriverJar.equals(other.jdbcDriverJar) && jdbcProps.equals(other.jdbcProps);
+  }
+
+  @Override
+  public int hashCode() {
+    int h = jdbcUrl.hashCode();
+    h = 31 * h + jdbcDriverClass.hashCode();
+    h = 31 * h + jdbcDriverJar.hashCode();
+    h = 31 * h + jdbcProps.hashCode();
+    return h;
+  }
 
 
   // -- Connection factory ----------------------------------------------------
@@ -174,7 +205,7 @@ public record DbConfig(
   // open Connection, which keeps its defining ClassLoader reachable) still
   // needs the loaded drivers, the entry can be collected without an explicit
   // close/shutdown call -- java.sql.Driver has no such method anyway.
-  private static final Map<Path, java.lang.ref.WeakReference<List<Driver>>> DRIVER_JAR_CACHE =
+  private final static Map<Path, java.lang.ref.WeakReference<List<Driver>>> DRIVER_JAR_CACHE =
       new java.util.HashMap<>();
 
   /** Loads (and caches, per jar) all JDBC drivers from {@code jar} via a child JPMS module layer. */

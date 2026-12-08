@@ -5,6 +5,7 @@ package io.crums.micro.api;
 
 import static io.crums.micro.api.ApiConstants.*;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import io.crums.util.json.JsonEntityParser;
@@ -16,20 +17,57 @@ import io.crums.util.json.simple.JSONObject;
  * Public chain metadata from {@code GET /{user}/{chain}/info}.
  *
  * <p>Maps to {@code InfoResponse} in {@code ChainInfoResource}.
- *
- * @param ledgerType  1 = SQL ledger, 2 = log-file ledger
- * @param title       optional human-readable title
- * @param description optional description
- * @param salted      whether this chain's source rows are salted
  */
-public record ChainInfo(
-    int ledgerType,
-    Optional<String> title,
-    Optional<String> description,
-    boolean salted) {
+public final class ChainInfo {
 
-  public static final Parser PARSER = new Parser();
+  public final static Parser PARSER = new Parser();
 
+  private final int ledgerType;
+  private final Optional<String> title;
+  private final Optional<String> description;
+  private final boolean salted;
+
+  /**
+   * @param ledgerType  1 = SQL ledger, 2 = log-file ledger
+   * @param title       optional human-readable title
+   * @param description optional description
+   * @param salted      whether this chain's source rows are salted
+   */
+  public ChainInfo(int ledgerType, Optional<String> title, Optional<String> description, boolean salted) {
+    this.ledgerType = ledgerType;
+    this.title = Objects.requireNonNull(title, "title");
+    this.description = Objects.requireNonNull(description, "description");
+    this.salted = salted;
+  }
+
+  public int ledgerType()               { return ledgerType; }
+  public Optional<String> title()       { return title; }
+  public Optional<String> description() { return description; }
+  public boolean salted()               { return salted; }
+
+  @Override
+  public boolean equals(Object o) {
+    if (o == this)
+      return true;
+    return o instanceof ChainInfo other &&
+        ledgerType == other.ledgerType && salted == other.salted &&
+        title.equals(other.title) && description.equals(other.description);
+  }
+
+  @Override
+  public int hashCode() {
+    int h = ledgerType;
+    h = 31 * h + title.hashCode();
+    h = 31 * h + description.hashCode();
+    h = 31 * h + Boolean.hashCode(salted);
+    return h;
+  }
+
+  /**
+   * {@code ChainInfo} JSON parser. Stateless.
+   * 
+   * @see ChainInfo#PARSER
+   */
   public static class Parser implements JsonEntityParser<ChainInfo> {
 
     @Override

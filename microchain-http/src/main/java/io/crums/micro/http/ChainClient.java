@@ -54,7 +54,7 @@ public class ChainClient {
    * PathPack parser matching the server's default {@code enc=b64} encoding
    * and the field names defined in {@code StateResource}.
    */
-  static final PathPackParser STATE_PARSER = new PathPackParser(
+  final static PathPackParser STATE_PARSER = new PathPackParser(
       HashEncoding.BASE64_32, "stitch_rows", "compression", "hashes");
 
   private final HttpClient http;

@@ -24,14 +24,14 @@
  * <p>
  * Besides the above "anchorings", other layers and structures may compliment
  * a receipt. These include committing shape declarations in their own chains
- * (recursive dog-foooding), and rendering the logical receipts (separately in
+ * (recursive dog-fooding), and rendering the logical receipts (separately in
  * the {@code io.crums.micro.api.render} module).
  * </p>
  * <h2>Generating receipts</h2>
  * <p>
  * {@linkplain io.crums.micro.api.receipt.ReceiptGeneratorTemplate} (and
  * {@link io.crums.micro.api.receipt.LedgerRowSelector}) govern how receipts are
- * generated. While this is SQL-based, it lives on-prem and its form and data is
+ * generated. While this is SQL-based, it lives on-prem and its form and data are
  * not designed for public dissemination.
  * </p>
  * <h2>Shape Generation</h2>

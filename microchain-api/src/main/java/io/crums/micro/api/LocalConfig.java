@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -28,9 +29,9 @@ import io.crums.util.json.simple.JSONArray;
 import io.crums.util.json.simple.JSONObject;
 
 /**
- * The local config file format for microchain CLI tools ({@code --local-config}):
- * shared connection and token defaults for a set of related chains -- e.g.
- * chains backed by tables in the same on-prem database -- plus one
+ * The local config file format for microchain CLI tools ({@code --local-config}).
+ * Shared connection and token defaults for a set of related chains are supported --
+ * e.g. chains backed by tables in the same on-prem database, plus one
  * {@link ChainConfig} entry per chain, keyed by a short local alias. This is
  * the only local config file format; a lone chain is simply a file with a
  * single {@code chains} entry.
@@ -55,36 +56,77 @@ import io.crums.util.json.simple.JSONObject;
  * {@code base_chain_url + "/" + alias} when the chain doesn't set its own --
  * producing a fully-resolved {@link ChainConfig}, ready to feed through the
  * usual CLI-flag / local-config / server precedence for that one chain.</p>
- *
- * @param baseChainUrl URL prefix ({@code <server>/{user}}); combined with a
- *                      chain's alias to infer its {@code chain_url} when the
- *                      chain doesn't set one explicitly
- * @param accessToken   default bearer token, used when a chain doesn't set its own
- * @param dbConfig      default JDBC connection details, merged under each
- *                      chain's own (see {@link DbConfig#merge})
- * @param timezone      default timezone, used when a chain doesn't set its own
- * @param defaultLag    default trailing-row lag, used when a chain doesn't set its own
- * @param chains        per-chain configs, keyed by local alias
- * @param receiptTemplates named {@link ReceiptGeneratorTemplate}s for {@code mchain receipt generate},
- *                      keyed by template name
  */
-public record LocalConfig(
-    Optional<String>              baseChainUrl,
-    Optional<String>              accessToken,
-    DbConfig                      dbConfig,
-    Optional<String>              timezone,
-    Optional<Long>                defaultLag,
-    Map<String, ChainConfig>      chains,
-    Map<String, ReceiptGeneratorTemplate>  receiptTemplates) {
+public final class LocalConfig {
 
-  public static final Parser PARSER = new Parser();
+  public final static Parser PARSER = new Parser();
 
-  public LocalConfig {
-    dbConfig = dbConfig == null ? DbConfig.EMPTY : dbConfig;
+  private final Optional<String>                      baseChainUrl;
+  private final Optional<String>                      accessToken;
+  private final DbConfig                              dbConfig;
+  private final Optional<String>                      timezone;
+  private final Optional<Long>                        defaultLag;
+  private final Map<String, ChainConfig>              chains;
+  private final Map<String, ReceiptGeneratorTemplate> receiptTemplates;
+
+  /**
+   * @param baseChainUrl URL prefix ({@code <server>/{user}}); combined with a
+   *                      chain's alias to infer its {@code chain_url} when the
+   *                      chain doesn't set one explicitly
+   * @param accessToken   default bearer token, used when a chain doesn't set its own
+   * @param dbConfig      default JDBC connection details, merged under each
+   *                      chain's own (see {@link DbConfig#merge}); {@code null}
+   *                      is treated as {@link DbConfig#EMPTY}
+   * @param timezone      default timezone, used when a chain doesn't set its own
+   * @param defaultLag    default trailing-row lag, used when a chain doesn't set its own
+   * @param chains        per-chain configs, keyed by local alias
+   * @param receiptTemplates named {@link ReceiptGeneratorTemplate}s for {@code mchain receipt generate},
+   *                      keyed by template name
+   */
+  public LocalConfig(
+      Optional<String> baseChainUrl, Optional<String> accessToken, DbConfig dbConfig,
+      Optional<String> timezone, Optional<Long> defaultLag,
+      Map<String, ChainConfig> chains, Map<String, ReceiptGeneratorTemplate> receiptTemplates) {
+    this.baseChainUrl = Objects.requireNonNull(baseChainUrl, "baseChainUrl");
+    this.accessToken = Objects.requireNonNull(accessToken, "accessToken");
+    this.dbConfig = dbConfig == null ? DbConfig.EMPTY : dbConfig;
+    this.timezone = Objects.requireNonNull(timezone, "timezone");
+    this.defaultLag = Objects.requireNonNull(defaultLag, "defaultLag");
     // Map.copyOf(..) does not preserve iteration order; a hand-rolled
     // LinkedHashMap does, matching declaration order in the config file.
-    chains = Collections.unmodifiableMap(new LinkedHashMap<>(chains));
-    receiptTemplates = Collections.unmodifiableMap(new LinkedHashMap<>(receiptTemplates));
+    this.chains = Collections.unmodifiableMap(new LinkedHashMap<>(chains));
+    this.receiptTemplates = Collections.unmodifiableMap(new LinkedHashMap<>(receiptTemplates));
+  }
+
+  public Optional<String> baseChainUrl()                          { return baseChainUrl; }
+  public Optional<String> accessToken()                           { return accessToken; }
+  public DbConfig dbConfig()                                      { return dbConfig; }
+  public Optional<String> timezone()                              { return timezone; }
+  public Optional<Long> defaultLag()                              { return defaultLag; }
+  public Map<String, ChainConfig> chains()                        { return chains; }
+  public Map<String, ReceiptGeneratorTemplate> receiptTemplates() { return receiptTemplates; }
+
+  @Override
+  public boolean equals(Object o) {
+    if (o == this)
+      return true;
+    return o instanceof LocalConfig other &&
+        baseChainUrl.equals(other.baseChainUrl) && accessToken.equals(other.accessToken) &&
+        dbConfig.equals(other.dbConfig) && timezone.equals(other.timezone) &&
+        defaultLag.equals(other.defaultLag) && chains.equals(other.chains) &&
+        receiptTemplates.equals(other.receiptTemplates);
+  }
+
+  @Override
+  public int hashCode() {
+    int h = baseChainUrl.hashCode();
+    h = 31 * h + accessToken.hashCode();
+    h = 31 * h + dbConfig.hashCode();
+    h = 31 * h + timezone.hashCode();
+    h = 31 * h + defaultLag.hashCode();
+    h = 31 * h + chains.hashCode();
+    h = 31 * h + receiptTemplates.hashCode();
+    return h;
   }
 
   /** The local aliases (the {@code chains} object's keys) configured in this file. */
@@ -166,6 +208,11 @@ public record LocalConfig(
 
   // -- JSON parser -----------------------------------------------------------
 
+  /**
+   * {@code LocalConfig} JSON parser. Stateless.
+   *
+   * @see LocalConfig#PARSER
+   */
   public static class Parser implements JsonEntityParser<LocalConfig> {
 
     @Override
@@ -264,38 +311,75 @@ public record LocalConfig(
    * to retrieve whichever source is active without caring which it is. Exactly
    * one of {@link #sqlConfig()} and {@link #looseDbConfig()} is non-empty at
    * any given time.</p>
-   *
-   * @param chainUrl      full chain URL ({@code <server>/{user}/{chain}}); when
-   *                      present, the {@code <chain-url>} CLI argument may be omitted
-   * @param accessToken   bearer access token; overrides {@code --token} when not
-   *                      also given on the command line
-   * @param sqlConfig     complete SQL ledger configuration; present when both SQL
-   *                      queries are configured -- skips {@code GET /sql-config}
-   * @param looseDbConfig JDBC connection details held before SQL queries are known;
-   *                      empty when {@code sqlConfig} is present
-   * @param saltEpochs    epoch seeds from the {@code salts} array; empty when the
-   *                      key is absent -- skips {@code GET /salts} when non-empty
-   * @param salted        whether this chain's cells are salted; when present
-   *                      alongside {@link #saltEpochs()}, enables fully offline
-   *                      operation without fetching {@code GET /info} from the server
    */
-  public record ChainConfig(
-      Optional<String>     chainUrl,
-      Optional<String>     accessToken,
-      Optional<SqlConfig>  sqlConfig,
-      Optional<DbConfig>   looseDbConfig,
-      List<EpochSeed>      saltEpochs,
-      Optional<Boolean>    salted) {
+  public final static class ChainConfig {
 
     /** Sentinel representing an entirely absent chain config. */
-    public static final ChainConfig EMPTY = new ChainConfig(
+    public final static ChainConfig EMPTY = new ChainConfig(
         Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
         List.of(), Optional.empty());
 
-    public static final Parser PARSER = new Parser();
+    public final static Parser PARSER = new Parser();
 
-    public ChainConfig {
-      saltEpochs = List.copyOf(saltEpochs);
+    private final Optional<String>    chainUrl;
+    private final Optional<String>    accessToken;
+    private final Optional<SqlConfig> sqlConfig;
+    private final Optional<DbConfig>  looseDbConfig;
+    private final List<EpochSeed>     saltEpochs;
+    private final Optional<Boolean>   salted;
+
+    /**
+     * @param chainUrl      full chain URL ({@code <server>/{user}/{chain}}); when
+     *                      present, the {@code <chain-url>} CLI argument may be omitted
+     * @param accessToken   bearer access token; overrides {@code --token} when not
+     *                      also given on the command line
+     * @param sqlConfig     complete SQL ledger configuration; present when both SQL
+     *                      queries are configured -- skips {@code GET /sql-config}
+     * @param looseDbConfig JDBC connection details held before SQL queries are known;
+     *                      empty when {@code sqlConfig} is present
+     * @param saltEpochs    epoch seeds from the {@code salts} array; empty when the
+     *                      key is absent -- skips {@code GET /salts} when non-empty
+     * @param salted        whether this chain's cells are salted; when present
+     *                      alongside {@link #saltEpochs()}, enables fully offline
+     *                      operation without fetching {@code GET /info} from the server
+     */
+    public ChainConfig(
+        Optional<String> chainUrl, Optional<String> accessToken, Optional<SqlConfig> sqlConfig,
+        Optional<DbConfig> looseDbConfig, List<EpochSeed> saltEpochs, Optional<Boolean> salted) {
+      this.chainUrl = Objects.requireNonNull(chainUrl, "chainUrl");
+      this.accessToken = Objects.requireNonNull(accessToken, "accessToken");
+      this.sqlConfig = Objects.requireNonNull(sqlConfig, "sqlConfig");
+      this.looseDbConfig = Objects.requireNonNull(looseDbConfig, "looseDbConfig");
+      this.saltEpochs = List.copyOf(saltEpochs);
+      this.salted = Objects.requireNonNull(salted, "salted");
+    }
+
+    public Optional<String> chainUrl()        { return chainUrl; }
+    public Optional<String> accessToken()     { return accessToken; }
+    public Optional<SqlConfig> sqlConfig()    { return sqlConfig; }
+    public Optional<DbConfig> looseDbConfig() { return looseDbConfig; }
+    public List<EpochSeed> saltEpochs()       { return saltEpochs; }
+    public Optional<Boolean> salted()         { return salted; }
+
+    @Override
+    public boolean equals(Object o) {
+      if (o == this)
+        return true;
+      return o instanceof ChainConfig other &&
+          chainUrl.equals(other.chainUrl) && accessToken.equals(other.accessToken) &&
+          sqlConfig.equals(other.sqlConfig) && looseDbConfig.equals(other.looseDbConfig) &&
+          saltEpochs.equals(other.saltEpochs) && salted.equals(other.salted);
+    }
+
+    @Override
+    public int hashCode() {
+      int h = chainUrl.hashCode();
+      h = 31 * h + accessToken.hashCode();
+      h = 31 * h + sqlConfig.hashCode();
+      h = 31 * h + looseDbConfig.hashCode();
+      h = 31 * h + saltEpochs.hashCode();
+      h = 31 * h + salted.hashCode();
+      return h;
     }
 
 
@@ -387,6 +471,11 @@ public record LocalConfig(
 
     // -- JSON parser -------------------------------------------------------
 
+    /**
+     * {@code ChainConfig} JSON parser. Stateless.
+     *
+     * @see ChainConfig#PARSER
+     */
     public static class Parser implements JsonEntityParser<ChainConfig> {
 
       /**

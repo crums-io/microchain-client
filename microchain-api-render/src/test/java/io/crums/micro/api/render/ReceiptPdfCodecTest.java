@@ -29,9 +29,9 @@ import io.crums.sldg.src.SourceRowBuilder;
  */
 public class ReceiptPdfCodecTest {
 
-  private static final ReceiptPdfCodec CODEC = ReceiptPdfCodec.CODEC;
+  private final static ReceiptPdfCodec CODEC = ReceiptPdfCodec.CODEC;
 
-  private static final String CHAIN_URL = "https://micro.crums.io/bikeshop/orders";
+  private final static String CHAIN_URL = "https://micro.crums.io/bikeshop/orders";
 
   private Receipt newReceipt() {
     SourceRowBuilder builder = new SourceRowBuilder();

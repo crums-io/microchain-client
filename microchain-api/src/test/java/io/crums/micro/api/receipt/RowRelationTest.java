@@ -31,8 +31,8 @@ import io.crums.util.json.simple.JSONObject;
  */
 public class RowRelationTest extends SelfAwareTestCase {
 
-  private static final URI ORDERS = URI.create("https://micro.crums.io/bikeshop/orders");
-  private static final URI ITEMS  = URI.create("https://micro.crums.io/bikeshop/order_items");
+  private final static URI ORDERS = URI.create("https://micro.crums.io/bikeshop/orders");
+  private final static URI ITEMS  = URI.create("https://micro.crums.io/bikeshop/order_items");
 
   private final SourceRowBuilder builder = new SourceRowBuilder();
 

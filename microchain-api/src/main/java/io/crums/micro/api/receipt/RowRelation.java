@@ -45,7 +45,7 @@ import io.crums.util.json.simple.JSONObject;
  */
 public final class RowRelation {
 
-  public static final Parser PARSER = new Parser();
+  public final static Parser PARSER = new Parser();
 
   private final URI chainUri;
   private final int cellIndex;
@@ -382,7 +382,7 @@ public final class RowRelation {
   }
 
   /** Mirrors {@code ROW_NO(:alias)}: the referenced chain's single resolved row's own row number. */
-  public static final class RowNoRef implements ArgRef {
+  public final static class RowNoRef implements ArgRef {
     private final URI chainUri;
 
     public RowNoRef(URI chainUri) {
@@ -402,7 +402,7 @@ public final class RowRelation {
   }
 
   /** Mirrors {@code :alias.column}: one of the referenced chain's single resolved row's cells. */
-  public static final class CellRef implements ArgRef {
+  public final static class CellRef implements ArgRef {
     private final URI chainUri;
     private final int cellIndex;
 

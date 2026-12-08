@@ -35,14 +35,14 @@ import java.util.regex.Pattern;
 public final class TemplateShapeGuard {
 
   /** Generous for any real receipt template -- a receipt has rows and cells, not six-figure index ranges. */
-  public static final long DEFAULT_MAX_RANGE_SPAN = 100_000L;
+  public final static long DEFAULT_MAX_RANGE_SPAN = 100_000L;
 
   /** A receipt template has at most two natural nesting levels (rows, then cells); this leaves ample headroom. */
-  public static final int DEFAULT_MAX_LOOP_NESTING = 6;
+  public final static int DEFAULT_MAX_LOOP_NESTING = 6;
 
-  private static final Pattern LOOP_OPEN = Pattern.compile("\\{#(?:for|each)\\b");
-  private static final Pattern LOOP_CLOSE = Pattern.compile("\\{/(?:for|each)\\}");
-  private static final Pattern LITERAL_RANGE = Pattern.compile("(\\d+)\\s*\\.\\.\\s*(\\d+)");
+  private final static Pattern LOOP_OPEN = Pattern.compile("\\{#(?:for|each)\\b");
+  private final static Pattern LOOP_CLOSE = Pattern.compile("\\{/(?:for|each)\\}");
+  private final static Pattern LITERAL_RANGE = Pattern.compile("(\\d+)\\s*\\.\\.\\s*(\\d+)");
 
   private TemplateShapeGuard() {
   }

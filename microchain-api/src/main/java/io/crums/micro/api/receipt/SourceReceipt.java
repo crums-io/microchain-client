@@ -48,7 +48,7 @@ import io.crums.util.json.simple.JSONObject;
  */
 public class SourceReceipt {
 
-  public static final Parser PARSER = new Parser();
+  public final static Parser PARSER = new Parser();
 
   private final List<SourceRow> rows;
   private final Optional<PathPack> state;
@@ -159,7 +159,11 @@ public class SourceReceipt {
 
   // -- JSON parser -----------------------------------------------------------
 
-  /** JSON {@link SourceReceipt} parser. */
+  /**
+   * {@code SourceReceipt} JSON parser. Stateless.
+   *
+   * @see SourceReceipt#PARSER
+   */
   public static class Parser implements JsonEntityParser<SourceReceipt> {
 
     /**
@@ -169,7 +173,7 @@ public class SourceReceipt {
      * PathPackParser} itself defines no constants for these; see the
      * "deduplicate API constants" TODO.
      */
-    static final PathPackParser STATE_PARSER = new PathPackParser(
+    final static PathPackParser STATE_PARSER = new PathPackParser(
         HashEncoding.BASE64_32, "stitch_rows", "compression", "hashes");
 
     @Override

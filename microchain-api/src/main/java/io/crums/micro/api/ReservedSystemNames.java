@@ -4,11 +4,13 @@
 package io.crums.micro.api;
 
 /**
- * Names reserved for server-managed system entities, never available to a
+ * Names reserved for server-managed system entities. Never available to a
  * tenant's own chain-creation -- not just chain names: any entity path
  * living under the same {@link #SYS_PREFIX} namespace, e.g. a future
  * {@code sys/receipt_templates.src}-style resource path alongside the
  * chain name itself. Says nothing about usernames or any other namespace.
+ * 
+ * <h2>Note</h2>
  *
  * <p>Not enforced by any check today: chain names don't yet allow {@code
  * '/'} at all (see each server's own name-validation pattern), so a
@@ -21,22 +23,22 @@ package io.crums.micro.api;
 public final class ReservedSystemNames {
 
   /** Reserved top-level segment for server-managed entities. */
-  public static final String SYS_PREFIX = "sys";
+  public final static String SYS_PREFIX = "sys";
 
   /**
-   * The per-user receipt-templates chain's name in {@code chain_infos} --
-   * also the storage key {@code ChainStorageService} commits/reads it
+   * The per-user receipt-templates chain's name in {@code chain_infos}.
+   * Also the storage key {@code ChainStorageService} commits/reads it
    * under. Distinct from the REST route it's published through ({@code
    * /{username}/_receipt_templates}), which keeps its own, unrelated
    * leading-underscore convention.
    */
-  public static final String RECEIPT_TEMPLATES = SYS_PREFIX + "/receipt_templates";
+  public final static String RECEIPT_TEMPLATES = SYS_PREFIX + "/receipt_templates";
 
   /**
-   * The per-user receipt-shapes chain's name in {@code chain_infos} --
-   * same role as {@link #RECEIPT_TEMPLATES}, one level over.
+   * The per-user receipt-shapes chain's name in {@code chain_infos}.
+   * Same role as {@link #RECEIPT_TEMPLATES}, one level over.
    */
-  public static final String RECEIPT_SHAPES = SYS_PREFIX + "/receipt_shapes";
+  public final static String RECEIPT_SHAPES = SYS_PREFIX + "/receipt_shapes";
 
   private ReservedSystemNames() { }
 }

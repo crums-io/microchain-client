@@ -33,7 +33,7 @@ public final class ReceiptViewModel {
    * which never trips {@code engine.CappedRenderer}'s char budget no matter
    * how long it spins.
    */
-  public static final long DEFAULT_MAX_ACCESSES = 2_000_000L; // see checkBudget()
+  public final static long DEFAULT_MAX_ACCESSES = 2_000_000L; // see checkBudget()
 
   // Plain field, not Atomic/volatile: checkBudget() is only ever called from
   // the one thread doing a given render (see Calculator's javadoc for why

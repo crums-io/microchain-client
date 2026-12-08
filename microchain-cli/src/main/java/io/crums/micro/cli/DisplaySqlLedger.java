@@ -30,7 +30,7 @@ import io.crums.util.TaskStack;
 public class DisplaySqlLedger extends LabeledSqlLedger {
 
   /** Matches: SELECT <select-list+from> WHERE <pk-col> = ?  (trailing whitespace ok) */
-  private static final Pattern BY_NO_PATTERN = Pattern.compile(
+  private final static Pattern BY_NO_PATTERN = Pattern.compile(
       "^(\\s*SELECT\\s+)(.+?)\\s+WHERE\\s+([\\w.]+)\\s*=\\s*\\?\\s*$",
       Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 

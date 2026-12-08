@@ -19,22 +19,48 @@ import io.crums.util.json.simple.JSONObject;
  * <p>Maps to {@code CommitRequest} in {@code CommitResource}.
  * The commit endpoint is idempotent and does not permit gaps: the client
  * always starts from the last committed row number as a sanity check.
- *
- * @param startRow     1-based row number of the first hash in {@code inputHashes}
- * @param inputHashes  non-empty list of 43-character Base64_32-encoded SHA-256 hashes
  */
-public record CommitRequest(long startRow, List<String> inputHashes) {
+public final class CommitRequest {
 
-  public static final Parser PARSER = new Parser();
+  public final static Parser PARSER = new Parser();
 
-  public CommitRequest {
+  private final long startRow;
+  private final List<String> inputHashes;
+
+  /**
+   * @param startRow     1-based row number of the first hash in {@code inputHashes}
+   * @param inputHashes  non-empty list of 43-character Base64_32-encoded SHA-256 hashes
+   */
+  public CommitRequest(long startRow, List<String> inputHashes) {
     if (startRow < 1)
       throw new IllegalArgumentException("startRow must be >= 1, got: " + startRow);
     if (inputHashes == null || inputHashes.isEmpty())
       throw new IllegalArgumentException("inputHashes must be non-empty");
-    inputHashes = List.copyOf(inputHashes);
+    this.startRow = startRow;
+    this.inputHashes = List.copyOf(inputHashes);
   }
 
+  public long startRow()             { return startRow; }
+  public List<String> inputHashes()  { return inputHashes; }
+
+  @Override
+  public boolean equals(Object o) {
+    if (o == this)
+      return true;
+    return o instanceof CommitRequest other &&
+        startRow == other.startRow && inputHashes.equals(other.inputHashes);
+  }
+
+  @Override
+  public int hashCode() {
+    return 31 * Long.hashCode(startRow) + inputHashes.hashCode();
+  }
+
+  /**
+   * {@code CommitRequest} JSON parser. Stateless.
+   *
+   * @see CommitRequest#PARSER
+   */
   public static class Parser implements JsonEntityParser<CommitRequest> {
 
     @SuppressWarnings("unchecked")

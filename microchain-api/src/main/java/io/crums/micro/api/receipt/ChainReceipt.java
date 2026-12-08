@@ -21,7 +21,7 @@ import io.crums.util.json.JsonUtils;
 import io.crums.util.json.simple.JSONObject;
 
 /**
- * One chain's contribution to a {@link Receipt}: a {@link SourceReceipt}
+ * One chain's contribution to a {@link Receipt}. This is a {@link SourceReceipt}
  * (revealed rows, optionally anchored) tied to a specific chain's
  * identifying {@link #chainUri()}.
  *
@@ -40,7 +40,7 @@ import io.crums.util.json.simple.JSONObject;
  */
 public final class ChainReceipt extends SourceReceipt {
 
-  public static final Parser PARSER = new Parser();
+  public final static Parser PARSER = new Parser();
 
   private final URI chainUri;
 
@@ -117,7 +117,11 @@ public final class ChainReceipt extends SourceReceipt {
 
   // -- JSON parser -----------------------------------------------------------
 
-  /** JSON {@link ChainReceipt} parser. */
+  /**
+   * {@code ChainReceipt} JSON parser. Stateless.
+   *
+   * @see ChainReceipt#PARSER
+   */
   public static class Parser implements JsonEntityParser<ChainReceipt> {
 
     @Override

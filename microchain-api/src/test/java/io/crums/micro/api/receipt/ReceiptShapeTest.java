@@ -27,10 +27,10 @@ import io.crums.util.json.simple.JSONObject;
  */
 public class ReceiptShapeTest extends SelfAwareTestCase {
 
-  private static final URI ORDERS     = URI.create("https://micro.crums.io/bikeshop/orders");
-  private static final URI ITEMS      = URI.create("https://micro.crums.io/bikeshop/order_items");
-  private static final URI WAREHOUSES = URI.create("https://micro.crums.io/bikeshop/warehouses");
-  private static final URI SHIPMENTS  = URI.create("https://micro.crums.io/bikeshop/shipments");
+  private final static URI ORDERS     = URI.create("https://micro.crums.io/bikeshop/orders");
+  private final static URI ITEMS      = URI.create("https://micro.crums.io/bikeshop/order_items");
+  private final static URI WAREHOUSES = URI.create("https://micro.crums.io/bikeshop/warehouses");
+  private final static URI SHIPMENTS  = URI.create("https://micro.crums.io/bikeshop/shipments");
 
   private RowRelation rel(URI chainUri, URI refChainUri) {
     return new RowRelation(chainUri, 0, BindOp.EQ, new RowNoRef(refChainUri));

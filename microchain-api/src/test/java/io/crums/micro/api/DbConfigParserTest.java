@@ -21,7 +21,7 @@ import io.crums.util.json.simple.JSONObject;
  */
 public class DbConfigParserTest {
 
-  private static final DbConfig.Parser PARSER = DbConfig.PARSER;
+  private final static DbConfig.Parser PARSER = DbConfig.PARSER;
 
 
   // -- helpers ---------------------------------------------------------------

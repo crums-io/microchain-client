@@ -39,11 +39,11 @@ import io.crums.sldg.src.sql.SqlLedger;
  */
 class LedgerFixtureTest {
 
-  private static final Path SAMPLE_DATA = Path.of("src/test/scripts/sample-data");
+  private final static Path SAMPLE_DATA = Path.of("src/test/scripts/sample-data");
 
   /** Cell types of a non-null row, per the row-by-number query's column order:
    * {@code item_count, price, txn_date, cust_guid, prod_guid}. */
-  private static final List<DataType> ROW_CELL_TYPES = List.of(
+  private final static List<DataType> ROW_CELL_TYPES = List.of(
       DataType.LONG, DataType.BIG_DEC, DataType.DATE, DataType.STRING, DataType.STRING);
 
   private static TimeZone savedTz;

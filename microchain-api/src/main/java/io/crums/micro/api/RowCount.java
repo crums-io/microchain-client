@@ -16,13 +16,35 @@ import io.crums.util.json.simple.JSONObject;
  * after that write) and as the response from a plain read of a {@code
  * SourceLedger}'s current size -- same shape either way, since both are,
  * at bottom, just "how many rows."
- *
- * @param rowCount &ge; 0
  */
-public record RowCount(long rowCount) {
+public final class RowCount {
 
-  public static final Parser PARSER = new Parser();
+  public final static Parser PARSER = new Parser();
 
+  private final long rowCount;
+
+  /** @param rowCount &ge; 0 */
+  public RowCount(long rowCount) {
+    this.rowCount = rowCount;
+  }
+
+  public long rowCount() { return rowCount; }
+
+  @Override
+  public boolean equals(Object o) {
+    return o == this || o instanceof RowCount other && rowCount == other.rowCount;
+  }
+
+  @Override
+  public int hashCode() {
+    return Long.hashCode(rowCount);
+  }
+
+  /**
+   * {@code RowCount} JSON parser. Stateless.
+   * 
+   * @see RowCount#PARSER
+   */
   public static class Parser implements JsonEntityParser<RowCount> {
 
     @Override

@@ -50,7 +50,7 @@ import io.crums.util.json.simple.JSONObject;
  */
 public class ChainReceiptTest {
 
-  private static final String CHAIN_URL = "https://micro.crums.io/bikeshop/orders";
+  private final static String CHAIN_URL = "https://micro.crums.io/bikeshop/orders";
 
   private byte[] seed(int fill) {
     byte[] b = new byte[32];

@@ -24,10 +24,10 @@ import io.crums.micro.api.receipt.RowRelation.RowNoRef;
  */
 public class ReceiptShapeGeneratorTest {
 
-  private static final URI ORDERS = URI.create("https://micro.crums.io/bikeshop/orders");
-  private static final URI ITEMS  = URI.create("https://micro.crums.io/bikeshop/order_items");
-  private static final URI CUSTOMERS = URI.create("https://micro.crums.io/bikeshop/customers");
-  private static final URI SHIPMENTS = URI.create("https://micro.crums.io/bikeshop/shipments");
+  private final static URI ORDERS = URI.create("https://micro.crums.io/bikeshop/orders");
+  private final static URI ITEMS  = URI.create("https://micro.crums.io/bikeshop/order_items");
+  private final static URI CUSTOMERS = URI.create("https://micro.crums.io/bikeshop/customers");
+  private final static URI SHIPMENTS = URI.create("https://micro.crums.io/bikeshop/shipments");
 
   private LedgerRowSelector driver(String alias, URI chainUri) {
     return new LedgerRowSelector(alias, Optional.empty(), List.of()).withChainUri(chainUri);

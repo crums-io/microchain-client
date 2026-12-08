@@ -21,10 +21,10 @@ import io.crums.util.json.simple.JSONObject;
  */
 public class SqlConfigParserTest {
 
-  private static final SqlConfig.Parser PARSER = SqlConfig.PARSER;
+  private final static SqlConfig.Parser PARSER = SqlConfig.PARSER;
 
-  static final String BY_NO = "SELECT a, b FROM t WHERE row_no = ?";
-  static final String COUNT = "SELECT COUNT(*) FROM t";
+  final static String BY_NO = "SELECT a, b FROM t WHERE row_no = ?";
+  final static String COUNT = "SELECT COUNT(*) FROM t";
 
 
   // -- helpers ---------------------------------------------------------------

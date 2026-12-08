@@ -42,7 +42,7 @@ class ReceiptGeneratorShapeTest {
   private static Thread serverThread;
   private static String baseChainUrl;
 
-  private static final String NOT_FOUND_RESPONSE =
+  private final static String NOT_FOUND_RESPONSE =
       "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
 
   /** Always 404s -- simulates a chain not (yet) registered on the server,

@@ -250,7 +250,7 @@ public final class ShapeVerification {
    */
   private static boolean relationHolds(
       RowRelation rel, SourceRow row, Map<URI, ChainReceipt> byUri, boolean tolerateUnanchoredEqC) {
-    
+
     CellOrRowNo subject;
     if (rel.byRowNo()) {
       subject = new CellOrRowNo(row.no());
@@ -261,12 +261,6 @@ public final class ShapeVerification {
         return false;
       subject = new CellOrRowNo(cells.get(index));
     }
-    // List<Cell> cells = row.cells();
-    // if (rel.cellIndex() >= cells.size())
-    //   return false;
-
-    
-    // Cell subject = cells.get(rel.cellIndex());
 
     ChainReceipt argChain = byUri.get(rel.arg().chainUri());
     if (argChain == null || argChain.rows().isEmpty())

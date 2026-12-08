@@ -162,7 +162,7 @@ public final class ReceiptShapeGenerator {
 
   // -- where-clause parsing: only "column = ?" translates ---------------------
 
-  private static final Pattern SINGLE_EQ = Pattern.compile("^\\s*([\\w.]+)\\s*=\\s*\\?\\s*$");
+  private final static Pattern SINGLE_EQ = Pattern.compile("^\\s*([\\w.]+)\\s*=\\s*\\?\\s*$");
 
   private static String singleEqualityColumn(LedgerRowSelector sel) {
     String where = sel.where().orElseThrow(() -> new IllegalArgumentException(
@@ -184,8 +184,8 @@ public final class ReceiptShapeGenerator {
 
   // -- args[0] -> ArgRef: the same two forms LedgerRowSelector's own grammar allows -
 
-  private static final Pattern ROW_NO_PATTERN = Pattern.compile("^ROW_NO\\(:([\\w-]+)\\)$");
-  private static final Pattern COLUMN_PATTERN = Pattern.compile("^:([\\w-]+)\\.(.+)$");
+  private final static Pattern ROW_NO_PATTERN = Pattern.compile("^ROW_NO\\(:([\\w-]+)\\)$");
+  private final static Pattern COLUMN_PATTERN = Pattern.compile("^:([\\w-]+)\\.(.+)$");
 
   private static ArgRef toArgRef(
       String expr, Map<String, URI> uriByAlias, Map<URI, List<String>> columnLabelByUri) {
@@ -239,9 +239,9 @@ public final class ReceiptShapeGenerator {
 
   // -- column-label discovery, from a SELECT query's TEXT, no connection -------
 
-  private static final Pattern SELECT_FROM =
+  private final static Pattern SELECT_FROM =
       Pattern.compile("(?is)^\\s*select\\s+(.+?)\\s+from\\s+.+$");
-  private static final Pattern AS_KEYWORD = Pattern.compile("(?i)\\s+as\\s+");
+  private final static Pattern AS_KEYWORD = Pattern.compile("(?i)\\s+as\\s+");
 
   /**
    * Parses a {@code SELECT <cols> FROM ..} query's output column names, in
@@ -284,7 +284,7 @@ public final class ReceiptShapeGenerator {
 
   // -- row-key-column discovery, from a by_no_query's TEXT, no connection -----
 
-  private static final Pattern SELECT_FROM_WHERE =
+  private final static Pattern SELECT_FROM_WHERE =
       Pattern.compile("(?is)^\\s*select\\s+.+?\\s+from\\s+.+?\\s+where\\s+([\\w.]+)\\s*=\\s*\\?\\s*$");
 
   /**

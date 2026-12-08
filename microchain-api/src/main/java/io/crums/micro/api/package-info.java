@@ -24,13 +24,15 @@
  * <li>The <em>input</em> hash (of the block) at any row number can be linked
  * to the ledger's latest commitment hash in a succinct, logarithmic sized
  * proof.</li>
- * <li>In turn, linking ledger-row (source) data to their input hash
- * in their block establishes they belong.</li>
- * <li>The input hash of each row is calculated in a structured way, so that
- * </li>
- * <li>Data may be salted (to prevent reverse engineering values from hashes)</li>
- * <li>Individual tabular cell data may be redacted while keeping everything
- * else verifiable.</li>
+ * <li>In turn, linking ledger-row (source) data to their input hash in
+ * their block establishes that the row's data is indeed what was
+ * committed there.</li>
+ * <li>Each row's input hash is derived from each of its cells' own hash,
+ * not from the cells' raw values directly.</li>
+ * <li>This is what lets a cell's value be salted individually, preventing
+ * it from being reverse-engineered from its hash.</li>
+ * <li>It's also what lets an individual cell be redacted later, without
+ * breaking the verifiability of the rest of the row.</li>
  * </ol>
  *
  * <h2>Endpoint summary</h2>

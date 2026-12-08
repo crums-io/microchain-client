@@ -29,7 +29,7 @@ import io.quarkus.qute.Template;
  */
 public class ReceiptViewModelTest {
 
-  private static final String CHAIN_URL = "https://micro.crums.io/bikeshop/orders";
+  private final static String CHAIN_URL = "https://micro.crums.io/bikeshop/orders";
 
   @Test
   public void testDirectReflectionAccess_noResolverConfigured_fails() {

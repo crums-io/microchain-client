@@ -58,7 +58,7 @@ import java.util.Arrays;
 public final class Calculator {
 
   /** Number of independent memory registers -- see the class javadoc. */
-  public static final int MEMORY_SLOTS = 10;
+  public final static int MEMORY_SLOTS = 10;
 
   private BigDecimal display = BigDecimal.ZERO;
   private final BigDecimal[] memory = new BigDecimal[MEMORY_SLOTS];

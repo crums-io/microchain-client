@@ -37,7 +37,7 @@ import io.crums.util.json.simple.JSONObject;
  */
 public final class ReceiptGeneratorTemplate {
 
-  public static final Parser PARSER = new Parser();
+  public final static Parser PARSER = new Parser();
 
   private final List<LedgerRowSelector> selectors;
 
@@ -63,7 +63,11 @@ public final class ReceiptGeneratorTemplate {
 
   // -- JSON parser -----------------------------------------------------------
 
-  /** JSON {@link ReceiptGeneratorTemplate} parser. */
+  /**
+   * {@code ReceiptGeneratorTemplate} JSON parser. Stateless.
+   *
+   * @see ReceiptGeneratorTemplate#PARSER
+   */
   public static class Parser implements JsonEntityParser<ReceiptGeneratorTemplate> {
 
     @Override
