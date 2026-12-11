@@ -40,5 +40,17 @@ public final class ReservedSystemNames {
    */
   public final static String RECEIPT_SHAPES = SYS_PREFIX + "/receipt_shapes";
 
+  /**
+   * True when {@code chainName} falls under the reserved {@link
+   * #SYS_PREFIX} namespace -- a system chain, not a tenant's own. System
+   * chains are read-only REST-wise: no generic {@code /commit}, {@code
+   * /salts}, or {@code /sql-config} endpoint applies to one, since none of
+   * those concepts (an externally-driven write path, a configurable salt
+   * scheme, a tenant-supplied SQL ledger) apply to a server-managed chain.
+   */
+  public static boolean isReserved(String chainName) {
+    return chainName != null && chainName.startsWith(SYS_PREFIX + "/");
+  }
+
   private ReservedSystemNames() { }
 }
