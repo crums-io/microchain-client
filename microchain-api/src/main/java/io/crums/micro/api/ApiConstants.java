@@ -3,8 +3,6 @@
  */
 package io.crums.micro.api;
 
-import io.crums.sldg.src.json.EpochSeedParser;
-
 /** JSON field name constants shared across all microchain REST API entities. */
 public class ApiConstants {
 
@@ -23,10 +21,6 @@ public class ApiConstants {
   public final static String TITLE_KEY        = "title";
   public final static String DESCRIPTION_KEY  = "description";
   public final static String SALTED_KEY       = "salted";
-
-  // /{user}/{chain}/salts  (owned by EpochSeedParser)
-  public final static String SEED_START_KEY = EpochSeedParser.SEED_START_KEY;
-  public final static String SEED_KEY       = EpochSeedParser.SEED_KEY;
 
   // /{user}/{chain}/commit
   public final static String START_ROW_KEY    = "start_row";
@@ -67,30 +61,6 @@ public class ApiConstants {
   // ChainReceipt JSON -- distinct from CHAIN_URL_KEY (local config file):
   // a ChainReceipt's identifier need not be an http(s) URL.
   public final static String CHAIN_URI_KEY = "chain_uri";
-
-  // Named/versioned/immutable publish pattern -- shared by /{user}/_receipt_templates
-  // and /{user}/_receipt_shapes (the two currently use this identical shape).
-  public final static String NAME_KEY         = "name";
-  public final static String CONTENT_KEY      = "content";
-  public final static String VERSION_KEY      = "version";
-  public final static String CHAIN_ROW_KEY    = "chain_row_number";
-  public final static String PUBLISHED_AT_KEY = "published_at";
-  // publish request only, never returned: a Receipt the server must check
-  // the submitted content against (render it, for a template; validate
-  // well-formedness against it, for a shape) before accepting it
-  public final static String TEST_RECEIPT_KEY = "test_receipt";
-
-  // /{user}/_receipt_templates only -- the content-addressable store key;
-  // receipt shapes have no such store (their content lives directly in
-  // the row, so there's no separate hash to expose).
-  public final static String TEMPLATE_CONTENT_HASH_KEY = "content_hash";
-
-  // /_render_receipt request only: ad-hoc, unregistered template content
-  // paired with the Receipt to render it against. Distinct from
-  // TEST_RECEIPT_KEY above (that one's specifically about gating a
-  // *publish*); also distinct from /_verify and the per-template /render,
-  // which take a bare Receipt as the whole request body with no wrapper key.
-  public final static String RECEIPT_KEY = "receipt";
 
   private ApiConstants() { }
 }
