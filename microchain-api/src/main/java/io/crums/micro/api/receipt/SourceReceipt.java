@@ -179,11 +179,8 @@ public class SourceReceipt {
     @Override
     public JSONObject injectEntity(SourceReceipt sr, JSONObject jObj) {
       JSONArray rowsArr = new JSONArray(sr.rows().size());
-      for (SourceRow row : sr.rows()) {
-        JSONObject rowObj = SourceRowParser.INSTANCE.toJsonObject(row);
-        rowObj.put(SourceRowParser.HASH_KEY, HashEncoding.BASE64_32.encode(row.hash()));
-        rowsArr.add(rowObj);
-      }
+      for (SourceRow row : sr.rows())
+        rowsArr.add(SourceRowParser.INSTANCE.toJsonObject(row));
       jObj.put(ROWS_KEY, rowsArr);
       sr.state().ifPresent(pack -> jObj.put(STATE_KEY, STATE_PARSER.toJsonObject(pack)));
       return jObj;
