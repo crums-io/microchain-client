@@ -422,7 +422,7 @@ public class ShapeVerificationTest {
   }
 
 
-  // -- validateWellFormed ------------------------------------------------------
+  // -- verifyForPublish ---------------------------------------------------------
 
   @Test
   public void testWellFormed_syntheticButConsistentData_passes() {
@@ -436,7 +436,7 @@ public class ShapeVerificationTest {
         List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new RowNoRef(ORDERS))));
     Receipt receipt = new Receipt(List.of(chainOf(ORDERS, order), chainOf(ITEMS, item)));
 
-    assertDoesNotThrow(() -> ShapeVerification.validateWellFormed(receipt, shape));
+    assertTrue(ShapeVerification.verifyForPublish(receipt, shape).isValid());
   }
 
   @Test
@@ -450,8 +450,7 @@ public class ShapeVerificationTest {
         List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new RowNoRef(ORDERS))));
     Receipt receipt = new Receipt(List.of(chainOf(ORDERS, order), chainOf(ITEMS, item)));
 
-    assertThrows(IllegalArgumentException.class,
-        () -> ShapeVerification.validateWellFormed(receipt, shape));
+    assertFalse(ShapeVerification.verifyForPublish(receipt, shape).isValid());
   }
 
   @Test
@@ -470,7 +469,7 @@ public class ShapeVerificationTest {
         List.of(new RowRelation(ITEMS, 0, BindOp.EQ_C, new RowNoRef(ORDERS))));
     Receipt receipt = new Receipt(List.of(orders, chainOf(ITEMS, item)));
 
-    assertDoesNotThrow(() -> ShapeVerification.validateWellFormed(receipt, shape));
+    assertTrue(ShapeVerification.verifyForPublish(receipt, shape).isValid());
     // confirm verify() itself WOULD reject this, for contrast
     assertFalse(ShapeVerification.verify(receipt, shape).isValid());
   }
@@ -481,8 +480,7 @@ public class ShapeVerificationTest {
         List.of(new RowRelation(ITEMS, 0, BindOp.EQ, new RowNoRef(ORDERS))));
     Receipt receipt = new Receipt(List.of(chainOf(ITEMS, builder.buildRow(7L, 1L))));
 
-    assertThrows(IllegalArgumentException.class,
-        () -> ShapeVerification.validateWellFormed(receipt, shape));
+    assertFalse(ShapeVerification.verifyForPublish(receipt, shape).isValid());
   }
 
   @Test
@@ -494,8 +492,7 @@ public class ShapeVerificationTest {
         chainOf(ORDERS, builder.buildRow(1L, "order-1"), builder.buildRow(2L, "order-2")),
         chainOf(ITEMS, builder.buildRow(7L, 1L))));
 
-    assertThrows(IllegalArgumentException.class,
-        () -> ShapeVerification.validateWellFormed(receipt, shape));
+    assertFalse(ShapeVerification.verifyForPublish(receipt, shape).isValid());
   }
 
   @Test
@@ -509,8 +506,7 @@ public class ShapeVerificationTest {
         List.of(new RowRelation(ITEMS, 0, BindOp.EQ_C, new CellRef(ORDERS, 1))));
     Receipt receipt = new Receipt(List.of(chainOf(ORDERS, order), chainOf(ITEMS, item)));
 
-    assertThrows(IllegalArgumentException.class,
-        () -> ShapeVerification.validateWellFormed(receipt, shape));
+    assertFalse(ShapeVerification.verifyForPublish(receipt, shape).isValid());
   }
 
   @Test
@@ -529,6 +525,6 @@ public class ShapeVerificationTest {
     Receipt receipt = new Receipt(List.of(
         chainOf(colors, red, blue), chainOf(ITEMS, itemRed, itemBlue)));
 
-    assertDoesNotThrow(() -> ShapeVerification.validateWellFormed(receipt, shape));
+    assertTrue(ShapeVerification.verifyForPublish(receipt, shape).isValid());
   }
 }

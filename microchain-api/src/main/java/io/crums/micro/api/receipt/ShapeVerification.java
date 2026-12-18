@@ -71,6 +71,15 @@ public final class ShapeVerification {
 
 
 
+  /**
+   * Validates the given {@code receipt} against the {@code shape} and returns
+   * a {@code ShapeVerification} instance. Unless the {@link ReceiptShape}
+   * involves a {@link RowRelation.BindOp#EQ_C EQ_C}, the receipt need not be
+   * {@linkplain Receipt#isFullyAnchored() anchored} (to any chains).
+   * 
+   * @see #isValid()
+   * @see #verifyForPublish(Receipt, ReceiptShape)
+   */
   public static ShapeVerification verify(Receipt receipt, ReceiptShape shape) {
     return verify(receipt, shape, false);
   }
@@ -92,15 +101,9 @@ public final class ShapeVerification {
    * all) -- {@link #verify} would reject that outright for any {@code
    * EQ_C} relation, since {@code EQ_C} can never resolve without a real
    * {@link Path}.</p>
-   *
-   * @throws IllegalArgumentException listing the chains/rows that don't fit
    */
-  public static void validateWellFormed(Receipt receipt, ReceiptShape shape)
-      throws IllegalArgumentException {
-    ShapeVerification v = verify(receipt, shape, true);
-    if (!v.isValid())
-      throw new IllegalArgumentException(
-          "shape does not fit test receipt -- unmatched rows: " + v.unmatchedRowNos());
+  public static ShapeVerification verifyForPublish(Receipt receipt, ReceiptShape shape) {
+    return verify(receipt, shape, true);
   }
 
   private static ShapeVerification verify(Receipt receipt, ReceiptShape shape, boolean tolerateUnanchoredEqC) {
@@ -246,7 +249,7 @@ public final class ShapeVerification {
    *        RowRelation.BindOp#EQ_C EQ_C} relation holds as soon as {@code
    *        arg} is a {@link RowRelation.RowNoRef} naming a chain with at
    *        least one row -- without resolving any real commitment hash --
-   *        see {@link #validateWellFormed(Receipt, ReceiptShape)}
+   *        see {@link #verifyForPublish(Receipt, ReceiptShape)}
    */
   private static boolean relationHolds(
       RowRelation rel, SourceRow row, Map<URI, ChainReceipt> byUri, boolean tolerateUnanchoredEqC) {
