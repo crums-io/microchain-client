@@ -256,16 +256,16 @@ public final class RenderingBuilder {
 
   /**
    * Renders and returns the final HTML, UTF-8 encoded, with the receipt
-   * and any reference fields set so far already embedded. Qute's own
-   * exceptions ({@code TemplateException}; {@link
-   * RenderBudgetExceededException}; {@link RenderAccessBudgetExceededException};
-   * {@link RenderInterruptedException}), plus this class's own {@link
-   * ScriptContentException} (the realized output contains something
-   * that could execute client-side script), propagate unwrapped -- this
-   * class adds no context of its own, since it doesn't know (and
-   * shouldn't need to know) whether it's backing a named, published
-   * template or ad-hoc content; that's for whichever caller does know to
-   * add when it catches one.
+   * and any reference fields set so far already embedded, and a {@code
+   * script-src 'none'} CSP directive embedded alongside them (see {@link
+   * ScriptContentGuard#injectNoScriptPolicy}). Qute's own exceptions
+   * ({@code TemplateException}; {@link RenderBudgetExceededException};
+   * {@link RenderAccessBudgetExceededException}; {@link
+   * RenderInterruptedException}) propagate unwrapped -- this class adds
+   * no context of its own, since it doesn't know (and shouldn't need to
+   * know) whether it's backing a named, published template or ad-hoc
+   * content; that's for whichever caller does know to add when it
+   * catches one.
    */
   public byte[] buildHtml() {
     ReceiptRenderData toEmbed = embedTemplateContent ? kernel : kernel.withTemplateContent(null);
@@ -317,11 +317,12 @@ public final class RenderingBuilder {
     String html = CappedRenderer.render(t.data(viewModel), maxChars);
     // Not caller-optional, unlike TemplateShapeGuard -- this has to run on
     // every render (including unguarded, already-published content), not
-    // just a publish-time test-render; see ScriptContentGuard's own
-    // javadoc for why the literal source alone can't close this gap.
+    // just a publish-time test-render, and structurally (rather than by
+    // pattern-matching the output, which a submitted receipt's own
+    // legitimate data could trip) -- see ScriptContentGuard's own javadoc.
     // Runs before the receipt-data <script type="application/json"> embed
-    // below (buildHtml), so it never has that legitimate tag to special-case.
-    ScriptContentGuard.validateOutput(html);
-    return html;
+    // below (buildHtml), so that embed step inherits a real <head> to
+    // place its own reference tags into, same reasoning either way.
+    return ScriptContentGuard.injectNoScriptPolicy(html);
   }
 }

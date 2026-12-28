@@ -57,8 +57,10 @@
  *
  * byte[] html;
  * try {
- *   html = rb.buildHtml(); // receipt + reference tags (+ template source, if opted in) already embedded
- * } catch (RenderBudgetExceededException | RenderAccessBudgetExceededException | ScriptContentException e) {
+ *   // receipt + reference tags (+ template source, if opted in) already
+ *   // embedded; a script-src 'none' CSP directive embedded alongside them
+ *   html = rb.buildHtml();
+ * } catch (RenderBudgetExceededException | RenderAccessBudgetExceededException e) {
  *   // caller/data fault -- 422 if exposed over REST
  * } catch (TemplateException e) {
  *   // template doesn't parse / strict-rendering miss -- 500 for an
