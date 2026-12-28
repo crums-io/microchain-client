@@ -259,11 +259,13 @@ public final class RenderingBuilder {
    * and any reference fields set so far already embedded. Qute's own
    * exceptions ({@code TemplateException}; {@link
    * RenderBudgetExceededException}; {@link RenderAccessBudgetExceededException};
-   * {@link RenderInterruptedException}) propagate unwrapped -- this class
-   * adds no context of its own, since it doesn't know (and shouldn't need
-   * to know) whether it's backing a named, published template or ad-hoc
-   * content; that's for whichever caller does know to add when it catches
-   * one.
+   * {@link RenderInterruptedException}), plus this class's own {@link
+   * ScriptContentException} (the realized output contains something
+   * that could execute client-side script), propagate unwrapped -- this
+   * class adds no context of its own, since it doesn't know (and
+   * shouldn't need to know) whether it's backing a named, published
+   * template or ad-hoc content; that's for whichever caller does know to
+   * add when it catches one.
    */
   public byte[] buildHtml() {
     ReceiptRenderData toEmbed = embedTemplateContent ? kernel : kernel.withTemplateContent(null);
@@ -312,6 +314,14 @@ public final class RenderingBuilder {
         ? QutePreprocesser.newEngine(viewModel)
         : QutePreprocesser.unguardedEngine(viewModel.settings());
     Template t = engine.parse(kernel.templateContent(), null, contentId);
-    return CappedRenderer.render(t.data(viewModel), maxChars);
+    String html = CappedRenderer.render(t.data(viewModel), maxChars);
+    // Not caller-optional, unlike TemplateShapeGuard -- this has to run on
+    // every render (including unguarded, already-published content), not
+    // just a publish-time test-render; see ScriptContentGuard's own
+    // javadoc for why the literal source alone can't close this gap.
+    // Runs before the receipt-data <script type="application/json"> embed
+    // below (buildHtml), so it never has that legitimate tag to special-case.
+    ScriptContentGuard.validateOutput(html);
+    return html;
   }
 }

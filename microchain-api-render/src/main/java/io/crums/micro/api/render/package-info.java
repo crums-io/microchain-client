@@ -41,9 +41,10 @@
  * <h2>End-to-end usage</h2>
  *
  * <pre>{@code
- * // Publish-time only -- shape check before any receipt is ever rendered
- * // against this content:
+ * // Publish-time only -- shape and script-content checks before any
+ * // receipt is ever rendered against this content:
  * TemplateShapeGuard.validate(content);
+ * ScriptContentGuard.validateSource(content);
  *
  * RenderingBuilder rb = new RenderingBuilder(receipt, content)
  *     .contentId(contentHash)        // optional -- Engine#parse's own identity, not a cache key
@@ -57,7 +58,7 @@
  * byte[] html;
  * try {
  *   html = rb.buildHtml(); // receipt + reference tags (+ template source, if opted in) already embedded
- * } catch (RenderBudgetExceededException | RenderAccessBudgetExceededException e) {
+ * } catch (RenderBudgetExceededException | RenderAccessBudgetExceededException | ScriptContentException e) {
  *   // caller/data fault -- 422 if exposed over REST
  * } catch (TemplateException e) {
  *   // template doesn't parse / strict-rendering miss -- 500 for an
